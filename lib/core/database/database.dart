@@ -1,0 +1,141 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+part 'database.g.dart';
+
+class Produits extends Table {
+  TextColumn get id => text()();
+  TextColumn get nom => text()();
+  IntColumn get prixAchat => integer()(); // ariary
+  IntColumn get prixVente => integer()(); // ariary
+  IntColumn get seuil => integer().withDefault(const Constant(5))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Chaque entrée (+) ou sortie (-) de stock.
+class Mouvements extends Table {
+  TextColumn get id => text()();
+  TextColumn get produitId => text().references(Produits, #id)();
+  IntColumn get quantite => integer()();
+  DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Ventes extends Table {
+  TextColumn get id => text()();
+  IntColumn get total => integer()();
+  TextColumn get paiement => text()();
+  DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Les prix sont copiés : un changement de tarif ne modifie pas l'historique.
+@DataClassName('LigneVente')
+class LignesVente extends Table {
+  TextColumn get id => text()();
+  TextColumn get venteId => text().references(Ventes, #id)();
+  TextColumn get produitId => text().references(Produits, #id)();
+  IntColumn get quantite => integer()();
+  IntColumn get prixVente => integer()();
+  IntColumn get prixAchat => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+typedef LigneStock = ({Produit produit, int stock});
+
+@DriftDatabase(tables: [Produits, Mouvements, Ventes, LignesVente])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase() : super(driftDatabase(name: 'houdhoud'));
+
+  @override
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(ventes);
+            await m.createTable(lignesVente);
+          }
+        },
+      );
+
+  /// Enregistre la vente et retire le stock, tout ou rien.
+  Future<void> encaisser(Map<String, int> panier, String paiement) =>
+      transaction(() async {
+        final venteId = const Uuid().v4();
+        final articles = await (select(produits)
+              ..where((p) => p.id.isIn(panier.keys)))
+            .get();
+        final total = articles.fold<int>(
+            0, (s, p) => s + p.prixVente * panier[p.id]!);
+        await into(ventes).insert(VentesCompanion.insert(
+            id: venteId, total: total, paiement: paiement));
+        for (final p in articles) {
+          final quantite = panier[p.id]!;
+          final somme = mouvements.quantite.sum();
+          final ligne = await (selectOnly(mouvements)
+                ..addColumns([somme])
+                ..where(mouvements.produitId.equals(p.id)))
+              .getSingle();
+          if ((ligne.read(somme) ?? 0) < quantite) {
+            throw StateError('Stock insuffisant : ${p.nom}');
+          }
+          await into(lignesVente).insert(LignesVenteCompanion.insert(
+              id: const Uuid().v4(),
+              venteId: venteId,
+              produitId: p.id,
+              quantite: quantite,
+              prixVente: p.prixVente,
+              prixAchat: p.prixAchat));
+          await ajouterMouvement(p.id, -quantite);
+        }
+      });
+
+  Stream<List<LigneStock>> suivreStock() {
+    final total = mouvements.quantite.sum();
+    final requete = select(produits).join([
+      leftOuterJoin(mouvements, mouvements.produitId.equalsExp(produits.id),
+          useColumns: false),
+    ])
+      ..addColumns([total])
+      ..groupBy([produits.id])
+      ..orderBy([OrderingTerm.asc(produits.nom)]);
+    return requete.watch().map((lignes) => [
+          for (final l in lignes)
+            (produit: l.readTable(produits), stock: l.read(total) ?? 0),
+        ]);
+  }
+
+  Future<void> ajouterProduit(
+          String nom, int achat, int vente, int quantite) =>
+      transaction(() async {
+        final id = const Uuid().v4();
+        await into(produits).insert(ProduitsCompanion.insert(
+            id: id, nom: nom, prixAchat: achat, prixVente: vente));
+        await ajouterMouvement(id, quantite);
+      });
+
+  Future<void> ajouterMouvement(String produitId, int quantite) =>
+      into(mouvements).insert(MouvementsCompanion.insert(
+          id: const Uuid().v4(), produitId: produitId, quantite: quantite));
+}
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final stockProvider = StreamProvider<List<LigneStock>>(
+    (ref) => ref.watch(databaseProvider).suivreStock());
