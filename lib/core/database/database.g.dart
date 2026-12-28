@@ -58,8 +58,25 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
     requiredDuringInsert: false,
     defaultValue: const Constant(5),
   );
+  static const VerificationMeta _majMeta = const VerificationMeta('maj');
   @override
-  List<GeneratedColumn> get $columns => [id, nom, prixAchat, prixVente, seuil];
+  late final GeneratedColumn<int> maj = GeneratedColumn<int>(
+    'maj',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    nom,
+    prixAchat,
+    prixVente,
+    seuil,
+    maj,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -107,6 +124,12 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
         seuil.isAcceptableOrUnknown(data['seuil']!, _seuilMeta),
       );
     }
+    if (data.containsKey('maj')) {
+      context.handle(
+        _majMeta,
+        maj.isAcceptableOrUnknown(data['maj']!, _majMeta),
+      );
+    }
     return context;
   }
 
@@ -136,6 +159,10 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
         DriftSqlType.int,
         data['${effectivePrefix}seuil'],
       )!,
+      maj: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}maj'],
+      )!,
     );
   }
 
@@ -151,12 +178,14 @@ class Produit extends DataClass implements Insertable<Produit> {
   final int prixAchat;
   final int prixVente;
   final int seuil;
+  final int maj;
   const Produit({
     required this.id,
     required this.nom,
     required this.prixAchat,
     required this.prixVente,
     required this.seuil,
+    required this.maj,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -166,6 +195,7 @@ class Produit extends DataClass implements Insertable<Produit> {
     map['prix_achat'] = Variable<int>(prixAchat);
     map['prix_vente'] = Variable<int>(prixVente);
     map['seuil'] = Variable<int>(seuil);
+    map['maj'] = Variable<int>(maj);
     return map;
   }
 
@@ -176,6 +206,7 @@ class Produit extends DataClass implements Insertable<Produit> {
       prixAchat: Value(prixAchat),
       prixVente: Value(prixVente),
       seuil: Value(seuil),
+      maj: Value(maj),
     );
   }
 
@@ -190,6 +221,7 @@ class Produit extends DataClass implements Insertable<Produit> {
       prixAchat: serializer.fromJson<int>(json['prixAchat']),
       prixVente: serializer.fromJson<int>(json['prixVente']),
       seuil: serializer.fromJson<int>(json['seuil']),
+      maj: serializer.fromJson<int>(json['maj']),
     );
   }
   @override
@@ -201,6 +233,7 @@ class Produit extends DataClass implements Insertable<Produit> {
       'prixAchat': serializer.toJson<int>(prixAchat),
       'prixVente': serializer.toJson<int>(prixVente),
       'seuil': serializer.toJson<int>(seuil),
+      'maj': serializer.toJson<int>(maj),
     };
   }
 
@@ -210,12 +243,14 @@ class Produit extends DataClass implements Insertable<Produit> {
     int? prixAchat,
     int? prixVente,
     int? seuil,
+    int? maj,
   }) => Produit(
     id: id ?? this.id,
     nom: nom ?? this.nom,
     prixAchat: prixAchat ?? this.prixAchat,
     prixVente: prixVente ?? this.prixVente,
     seuil: seuil ?? this.seuil,
+    maj: maj ?? this.maj,
   );
   Produit copyWithCompanion(ProduitsCompanion data) {
     return Produit(
@@ -224,6 +259,7 @@ class Produit extends DataClass implements Insertable<Produit> {
       prixAchat: data.prixAchat.present ? data.prixAchat.value : this.prixAchat,
       prixVente: data.prixVente.present ? data.prixVente.value : this.prixVente,
       seuil: data.seuil.present ? data.seuil.value : this.seuil,
+      maj: data.maj.present ? data.maj.value : this.maj,
     );
   }
 
@@ -234,13 +270,14 @@ class Produit extends DataClass implements Insertable<Produit> {
           ..write('nom: $nom, ')
           ..write('prixAchat: $prixAchat, ')
           ..write('prixVente: $prixVente, ')
-          ..write('seuil: $seuil')
+          ..write('seuil: $seuil, ')
+          ..write('maj: $maj')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, nom, prixAchat, prixVente, seuil);
+  int get hashCode => Object.hash(id, nom, prixAchat, prixVente, seuil, maj);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -249,7 +286,8 @@ class Produit extends DataClass implements Insertable<Produit> {
           other.nom == this.nom &&
           other.prixAchat == this.prixAchat &&
           other.prixVente == this.prixVente &&
-          other.seuil == this.seuil);
+          other.seuil == this.seuil &&
+          other.maj == this.maj);
 }
 
 class ProduitsCompanion extends UpdateCompanion<Produit> {
@@ -258,6 +296,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
   final Value<int> prixAchat;
   final Value<int> prixVente;
   final Value<int> seuil;
+  final Value<int> maj;
   final Value<int> rowid;
   const ProduitsCompanion({
     this.id = const Value.absent(),
@@ -265,6 +304,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     this.prixAchat = const Value.absent(),
     this.prixVente = const Value.absent(),
     this.seuil = const Value.absent(),
+    this.maj = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProduitsCompanion.insert({
@@ -273,6 +313,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     required int prixAchat,
     required int prixVente,
     this.seuil = const Value.absent(),
+    this.maj = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        nom = Value(nom),
@@ -284,6 +325,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     Expression<int>? prixAchat,
     Expression<int>? prixVente,
     Expression<int>? seuil,
+    Expression<int>? maj,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -292,6 +334,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
       if (prixAchat != null) 'prix_achat': prixAchat,
       if (prixVente != null) 'prix_vente': prixVente,
       if (seuil != null) 'seuil': seuil,
+      if (maj != null) 'maj': maj,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -302,6 +345,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     Value<int>? prixAchat,
     Value<int>? prixVente,
     Value<int>? seuil,
+    Value<int>? maj,
     Value<int>? rowid,
   }) {
     return ProduitsCompanion(
@@ -310,6 +354,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
       prixAchat: prixAchat ?? this.prixAchat,
       prixVente: prixVente ?? this.prixVente,
       seuil: seuil ?? this.seuil,
+      maj: maj ?? this.maj,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -332,6 +377,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     if (seuil.present) {
       map['seuil'] = Variable<int>(seuil.value);
     }
+    if (maj.present) {
+      map['maj'] = Variable<int>(maj.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -346,6 +394,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
           ..write('prixAchat: $prixAchat, ')
           ..write('prixVente: $prixVente, ')
           ..write('seuil: $seuil, ')
+          ..write('maj: $maj, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1937,6 +1986,305 @@ class DettesCompanion extends UpdateCompanion<Dette> {
   }
 }
 
+class $DepensesTable extends Depenses with TableInfo<$DepensesTable, Depense> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DepensesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _motifMeta = const VerificationMeta('motif');
+  @override
+  late final GeneratedColumn<String> motif = GeneratedColumn<String>(
+    'motif',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _montantMeta = const VerificationMeta(
+    'montant',
+  );
+  @override
+  late final GeneratedColumn<int> montant = GeneratedColumn<int>(
+    'montant',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, motif, montant, date];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'depenses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Depense> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('motif')) {
+      context.handle(
+        _motifMeta,
+        motif.isAcceptableOrUnknown(data['motif']!, _motifMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_motifMeta);
+    }
+    if (data.containsKey('montant')) {
+      context.handle(
+        _montantMeta,
+        montant.isAcceptableOrUnknown(data['montant']!, _montantMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_montantMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Depense map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Depense(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      motif: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motif'],
+      )!,
+      montant: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}montant'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}date'],
+      )!,
+    );
+  }
+
+  @override
+  $DepensesTable createAlias(String alias) {
+    return $DepensesTable(attachedDatabase, alias);
+  }
+}
+
+class Depense extends DataClass implements Insertable<Depense> {
+  final String id;
+  final String motif;
+  final int montant;
+  final DateTime date;
+  const Depense({
+    required this.id,
+    required this.motif,
+    required this.montant,
+    required this.date,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['motif'] = Variable<String>(motif);
+    map['montant'] = Variable<int>(montant);
+    map['date'] = Variable<DateTime>(date);
+    return map;
+  }
+
+  DepensesCompanion toCompanion(bool nullToAbsent) {
+    return DepensesCompanion(
+      id: Value(id),
+      motif: Value(motif),
+      montant: Value(montant),
+      date: Value(date),
+    );
+  }
+
+  factory Depense.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Depense(
+      id: serializer.fromJson<String>(json['id']),
+      motif: serializer.fromJson<String>(json['motif']),
+      montant: serializer.fromJson<int>(json['montant']),
+      date: serializer.fromJson<DateTime>(json['date']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'motif': serializer.toJson<String>(motif),
+      'montant': serializer.toJson<int>(montant),
+      'date': serializer.toJson<DateTime>(date),
+    };
+  }
+
+  Depense copyWith({String? id, String? motif, int? montant, DateTime? date}) =>
+      Depense(
+        id: id ?? this.id,
+        motif: motif ?? this.motif,
+        montant: montant ?? this.montant,
+        date: date ?? this.date,
+      );
+  Depense copyWithCompanion(DepensesCompanion data) {
+    return Depense(
+      id: data.id.present ? data.id.value : this.id,
+      motif: data.motif.present ? data.motif.value : this.motif,
+      montant: data.montant.present ? data.montant.value : this.montant,
+      date: data.date.present ? data.date.value : this.date,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Depense(')
+          ..write('id: $id, ')
+          ..write('motif: $motif, ')
+          ..write('montant: $montant, ')
+          ..write('date: $date')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, motif, montant, date);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Depense &&
+          other.id == this.id &&
+          other.motif == this.motif &&
+          other.montant == this.montant &&
+          other.date == this.date);
+}
+
+class DepensesCompanion extends UpdateCompanion<Depense> {
+  final Value<String> id;
+  final Value<String> motif;
+  final Value<int> montant;
+  final Value<DateTime> date;
+  final Value<int> rowid;
+  const DepensesCompanion({
+    this.id = const Value.absent(),
+    this.motif = const Value.absent(),
+    this.montant = const Value.absent(),
+    this.date = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DepensesCompanion.insert({
+    required String id,
+    required String motif,
+    required int montant,
+    this.date = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       motif = Value(motif),
+       montant = Value(montant);
+  static Insertable<Depense> custom({
+    Expression<String>? id,
+    Expression<String>? motif,
+    Expression<int>? montant,
+    Expression<DateTime>? date,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (motif != null) 'motif': motif,
+      if (montant != null) 'montant': montant,
+      if (date != null) 'date': date,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DepensesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? motif,
+    Value<int>? montant,
+    Value<DateTime>? date,
+    Value<int>? rowid,
+  }) {
+    return DepensesCompanion(
+      id: id ?? this.id,
+      motif: motif ?? this.motif,
+      montant: montant ?? this.montant,
+      date: date ?? this.date,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (motif.present) {
+      map['motif'] = Variable<String>(motif.value);
+    }
+    if (montant.present) {
+      map['montant'] = Variable<int>(montant.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DepensesCompanion(')
+          ..write('id: $id, ')
+          ..write('motif: $motif, ')
+          ..write('montant: $montant, ')
+          ..write('date: $date, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1946,6 +2294,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LignesVenteTable lignesVente = $LignesVenteTable(this);
   late final $ClientsTable clients = $ClientsTable(this);
   late final $DettesTable dettes = $DettesTable(this);
+  late final $DepensesTable depenses = $DepensesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1957,6 +2306,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     lignesVente,
     clients,
     dettes,
+    depenses,
   ];
 }
 
@@ -1966,6 +2316,7 @@ typedef $$ProduitsTableCreateCompanionBuilder = ProduitsCompanion Function({
   required int prixAchat,
   required int prixVente,
   Value<int> seuil,
+  Value<int> maj,
   Value<int> rowid,
 });
 typedef $$ProduitsTableUpdateCompanionBuilder = ProduitsCompanion Function({
@@ -1974,6 +2325,7 @@ typedef $$ProduitsTableUpdateCompanionBuilder = ProduitsCompanion Function({
   Value<int> prixAchat,
   Value<int> prixVente,
   Value<int> seuil,
+  Value<int> maj,
   Value<int> rowid,
 });
 
@@ -2049,6 +2401,11 @@ class $$ProduitsTableFilterComposer
 
   ColumnFilters<int> get seuil => $composableBuilder(
     column: $table.seuil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maj => $composableBuilder(
+    column: $table.maj,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2136,6 +2493,11 @@ class $$ProduitsTableOrderingComposer
     column: $table.seuil,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get maj => $composableBuilder(
+    column: $table.maj,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProduitsTableAnnotationComposer
@@ -2161,6 +2523,9 @@ class $$ProduitsTableAnnotationComposer
 
   GeneratedColumn<int> get seuil =>
       $composableBuilder(column: $table.seuil, builder: (column) => column);
+
+  GeneratedColumn<int> get maj =>
+      $composableBuilder(column: $table.maj, builder: (column) => column);
 
   Expression<T> mouvementsRefs<T extends Object>(
     Expression<T> Function($$MouvementsTableAnnotationComposer a) f,
@@ -2246,6 +2611,7 @@ class $$ProduitsTableTableManager
                 Value<int> prixAchat = const Value.absent(),
                 Value<int> prixVente = const Value.absent(),
                 Value<int> seuil = const Value.absent(),
+                Value<int> maj = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProduitsCompanion(
                 id: id,
@@ -2253,6 +2619,7 @@ class $$ProduitsTableTableManager
                 prixAchat: prixAchat,
                 prixVente: prixVente,
                 seuil: seuil,
+                maj: maj,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2262,6 +2629,7 @@ class $$ProduitsTableTableManager
                 required int prixAchat,
                 required int prixVente,
                 Value<int> seuil = const Value.absent(),
+                Value<int> maj = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProduitsCompanion.insert(
                 id: id,
@@ -2269,6 +2637,7 @@ class $$ProduitsTableTableManager
                 prixAchat: prixAchat,
                 prixVente: prixVente,
                 seuil: seuil,
+                maj: maj,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3898,6 +4267,188 @@ typedef $$DettesTableProcessedTableManager =
       Dette,
       PrefetchHooks Function({bool clientId})
     >;
+typedef $$DepensesTableCreateCompanionBuilder = DepensesCompanion Function({
+  required String id,
+  required String motif,
+  required int montant,
+  Value<DateTime> date,
+  Value<int> rowid,
+});
+typedef $$DepensesTableUpdateCompanionBuilder = DepensesCompanion Function({
+  Value<String> id,
+  Value<String> motif,
+  Value<int> montant,
+  Value<DateTime> date,
+  Value<int> rowid,
+});
+
+class $$DepensesTableFilterComposer
+    extends Composer<_$AppDatabase, $DepensesTable> {
+  $$DepensesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motif => $composableBuilder(
+    column: $table.motif,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get montant => $composableBuilder(
+    column: $table.montant,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DepensesTableOrderingComposer
+    extends Composer<_$AppDatabase, $DepensesTable> {
+  $$DepensesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motif => $composableBuilder(
+    column: $table.motif,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get montant => $composableBuilder(
+    column: $table.montant,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DepensesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DepensesTable> {
+  $$DepensesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get motif =>
+      $composableBuilder(column: $table.motif, builder: (column) => column);
+
+  GeneratedColumn<int> get montant =>
+      $composableBuilder(column: $table.montant, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+}
+
+class $$DepensesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DepensesTable,
+          Depense,
+          $$DepensesTableFilterComposer,
+          $$DepensesTableOrderingComposer,
+          $$DepensesTableAnnotationComposer,
+          $$DepensesTableCreateCompanionBuilder,
+          $$DepensesTableUpdateCompanionBuilder,
+          (Depense, BaseReferences<_$AppDatabase, $DepensesTable, Depense>),
+          Depense,
+          PrefetchHooks Function()
+        > {
+  $$DepensesTableTableManager(_$AppDatabase db, $DepensesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DepensesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DepensesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DepensesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> motif = const Value.absent(),
+                Value<int> montant = const Value.absent(),
+                Value<DateTime> date = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DepensesCompanion(
+                id: id,
+                motif: motif,
+                montant: montant,
+                date: date,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String motif,
+                required int montant,
+                Value<DateTime> date = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DepensesCompanion.insert(
+                id: id,
+                motif: motif,
+                montant: montant,
+                date: date,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DepensesTable, Depense>(table),
+                  BaseReferences<_$AppDatabase, $DepensesTable, Depense>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DepensesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DepensesTable,
+      Depense,
+      $$DepensesTableFilterComposer,
+      $$DepensesTableOrderingComposer,
+      $$DepensesTableAnnotationComposer,
+      $$DepensesTableCreateCompanionBuilder,
+      $$DepensesTableUpdateCompanionBuilder,
+      (Depense, BaseReferences<_$AppDatabase, $DepensesTable, Depense>),
+      Depense,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3914,4 +4465,6 @@ class $AppDatabaseManager {
       $$ClientsTableTableManager(_db, _db.clients);
   $$DettesTableTableManager get dettes =>
       $$DettesTableTableManager(_db, _db.dettes);
+  $$DepensesTableTableManager get depenses =>
+      $$DepensesTableTableManager(_db, _db.depenses);
 }

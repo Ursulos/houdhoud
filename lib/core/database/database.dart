@@ -11,6 +11,7 @@ class Produits extends Table {
   IntColumn get prixAchat => integer()(); // ariary
   IntColumn get prixVente => integer()(); // ariary
   IntColumn get seuil => integer().withDefault(const Constant(5))();
+  IntColumn get maj => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -71,16 +72,27 @@ class Dettes extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Montant négatif : annulation d'une dépense.
+class Depenses extends Table {
+  TextColumn get id => text()();
+  TextColumn get motif => text()();
+  IntColumn get montant => integer()();
+  DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 typedef LigneClient = ({Client client, int dette});
 
 typedef LigneStock = ({Produit produit, int stock});
 
-@DriftDatabase(tables: [Produits, Mouvements, Ventes, LignesVente, Clients, Dettes])
+@DriftDatabase(tables: [Produits, Mouvements, Ventes, LignesVente, Clients, Dettes, Depenses])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'houdhoud'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -89,6 +101,8 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(ventes);
             await m.createTable(lignesVente);
           }
+          if (from < 4) await m.addColumn(produits, produits.maj);
+          if (from < 5) await m.createTable(depenses);
           if (from < 3) {
             await m.createTable(clients);
             await m.createTable(dettes);
@@ -107,7 +121,8 @@ class AppDatabase extends _$AppDatabase {
         final total = articles.fold<int>(
             0, (s, p) => s + p.prixVente * panier[p.id]!);
         await into(ventes).insert(VentesCompanion.insert(
-            id: venteId, total: total, paiement: paiement));
+            id: venteId, total: total,
+            paiement: clientId == null ? paiement : 'Crédit:$clientId'));
         if (clientId != null) await ajouterDette(clientId, total);
         for (final p in articles) {
           final quantite = panier[p.id]!;
@@ -129,6 +144,50 @@ class AppDatabase extends _$AppDatabase {
           await ajouterMouvement(p.id, -quantite);
         }
       });
+
+  Future<void> modifierProduit(
+          String id, String nom, int achat, int vente, int seuil) =>
+      (update(produits)..where((p) => p.id.equals(id))).write(ProduitsCompanion(
+          nom: Value(nom),
+          prixAchat: Value(achat),
+          prixVente: Value(vente),
+          seuil: Value(seuil),
+          maj: Value(DateTime.now().millisecondsSinceEpoch)));
+
+  /// Rien n'est effacé : on ajoute une écriture inverse.
+  Future<void> annulerVente(Vente v) => transaction(() async {
+        final marque = 'Annulation:${v.id}';
+        final deja = await (select(ventes)
+              ..where((x) => x.paiement.equals(marque)))
+            .get();
+        if (deja.isNotEmpty) throw StateError('Vente déjà annulée.');
+        if (v.paiement == 'Crédit') {
+          throw StateError('Ancienne vente à crédit : annulation impossible.');
+        }
+        final id = const Uuid().v4();
+        await into(ventes).insert(VentesCompanion.insert(
+            id: id, total: -v.total, paiement: marque));
+        final lignes = await (select(lignesVente)
+              ..where((l) => l.venteId.equals(v.id)))
+            .get();
+        for (final l in lignes) {
+          await into(lignesVente).insert(LignesVenteCompanion.insert(
+              id: const Uuid().v4(),
+              venteId: id,
+              produitId: l.produitId,
+              quantite: -l.quantite,
+              prixVente: l.prixVente,
+              prixAchat: l.prixAchat));
+          await ajouterMouvement(l.produitId, l.quantite);
+        }
+        if (v.paiement.startsWith('Crédit:')) {
+          await ajouterDette(v.paiement.substring(7), -v.total);
+        }
+      });
+
+  Future<void> ajouterDepense(String motif, int montant) =>
+      into(depenses).insert(DepensesCompanion.insert(
+          id: const Uuid().v4(), motif: motif, montant: montant));
 
   Future<void> ajouterClient(String nom, String telephone) =>
       into(clients).insert(ClientsCompanion.insert(

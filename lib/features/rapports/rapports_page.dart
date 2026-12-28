@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database.dart';
+import '../caisse/caisse_page.dart';
 
 typedef LigneRapport = ({LigneVente ligne, String nom});
 
@@ -48,7 +49,7 @@ class _RapportsPageState extends ConsumerState<RapportsPage> {
     for (final (:ligne, :nom) in lignes) {
       chiffre += ligne.quantite * ligne.prixVente;
       benefice += ligne.quantite * (ligne.prixVente - ligne.prixAchat);
-      ventes.add(ligne.venteId);
+      ventes.add('${ligne.quantite > 0 ? '+' : '-'}${ligne.venteId}');
       quantites[nom] = (quantites[nom] ?? 0) + ligne.quantite;
     }
     final meilleurs = quantites.entries.toList()
@@ -61,7 +62,13 @@ class _RapportsPageState extends ConsumerState<RapportsPage> {
         );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Rapports')),
+      appBar: AppBar(title: const Text('Rapports'), actions: [
+        TextButton(
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute<void>(builder: (_) => const CaissePage())),
+          child: const Text('Caisse'),
+        ),
+      ]),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         SegmentedButton<bool>(
           segments: const [
@@ -73,7 +80,7 @@ class _RapportsPageState extends ConsumerState<RapportsPage> {
         ),
         chiffreCle('Total des ventes', '$chiffre Ar'),
         chiffreCle('Bénéfice brut estimé', '$benefice Ar'),
-        chiffreCle('Nombre de ventes', '${ventes.length}'),
+        chiffreCle('Nombre de ventes', '${ventes.fold<int>(0, (n, v) => n + (v.startsWith('+') ? 1 : -1))}'),
         const Divider(),
         const ListTile(title: Text('Produits les plus vendus')),
         for (final e in meilleurs.take(5))
