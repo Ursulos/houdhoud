@@ -51,14 +51,36 @@ class LignesVente extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+class Clients extends Table {
+  TextColumn get id => text()();
+  TextColumn get nom => text()();
+  TextColumn get telephone => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Montant positif : vente à crédit. Négatif : remboursement.
+class Dettes extends Table {
+  TextColumn get id => text()();
+  TextColumn get clientId => text().references(Clients, #id)();
+  IntColumn get montant => integer()();
+  DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+typedef LigneClient = ({Client client, int dette});
+
 typedef LigneStock = ({Produit produit, int stock});
 
-@DriftDatabase(tables: [Produits, Mouvements, Ventes, LignesVente])
+@DriftDatabase(tables: [Produits, Mouvements, Ventes, LignesVente, Clients, Dettes])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'houdhoud'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,11 +89,16 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(ventes);
             await m.createTable(lignesVente);
           }
+          if (from < 3) {
+            await m.createTable(clients);
+            await m.createTable(dettes);
+          }
         },
       );
 
   /// Enregistre la vente et retire le stock, tout ou rien.
-  Future<void> encaisser(Map<String, int> panier, String paiement) =>
+  Future<void> encaisser(Map<String, int> panier, String paiement,
+          {String? clientId}) =>
       transaction(() async {
         final venteId = const Uuid().v4();
         final articles = await (select(produits)
@@ -81,6 +108,7 @@ class AppDatabase extends _$AppDatabase {
             0, (s, p) => s + p.prixVente * panier[p.id]!);
         await into(ventes).insert(VentesCompanion.insert(
             id: venteId, total: total, paiement: paiement));
+        if (clientId != null) await ajouterDette(clientId, total);
         for (final p in articles) {
           final quantite = panier[p.id]!;
           final somme = mouvements.quantite.sum();
@@ -101,6 +129,29 @@ class AppDatabase extends _$AppDatabase {
           await ajouterMouvement(p.id, -quantite);
         }
       });
+
+  Future<void> ajouterClient(String nom, String telephone) =>
+      into(clients).insert(ClientsCompanion.insert(
+          id: const Uuid().v4(), nom: nom, telephone: telephone));
+
+  Future<void> ajouterDette(String clientId, int montant) =>
+      into(dettes).insert(DettesCompanion.insert(
+          id: const Uuid().v4(), clientId: clientId, montant: montant));
+
+  Stream<List<LigneClient>> suivreClients() {
+    final total = dettes.montant.sum();
+    final requete = select(clients).join([
+      leftOuterJoin(dettes, dettes.clientId.equalsExp(clients.id),
+          useColumns: false),
+    ])
+      ..addColumns([total])
+      ..groupBy([clients.id])
+      ..orderBy([OrderingTerm.asc(clients.nom)]);
+    return requete.watch().map((lignes) => [
+          for (final l in lignes)
+            (client: l.readTable(clients), dette: l.read(total) ?? 0),
+        ]);
+  }
 
   Stream<List<LigneStock>> suivreStock() {
     final total = mouvements.quantite.sum();
@@ -139,3 +190,6 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 
 final stockProvider = StreamProvider<List<LigneStock>>(
     (ref) => ref.watch(databaseProvider).suivreStock());
+
+final clientsProvider = StreamProvider<List<LigneClient>>(
+    (ref) => ref.watch(databaseProvider).suivreClients());

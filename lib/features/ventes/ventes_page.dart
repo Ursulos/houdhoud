@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database.dart';
+import '../abonnement/abonnement.dart';
+import '../factures/recu.dart';
+import '../reglages/reglages_page.dart';
 
 class VentesPage extends ConsumerStatefulWidget {
   const VentesPage({super.key});
@@ -19,19 +22,66 @@ class _VentesPageState extends ConsumerState<VentesPage> {
         n > 0 ? _panier[id] = n : _panier.remove(id);
       });
 
-  Future<void> _encaisser(String paiement) async {
+  Future<void> _encaisser(String paiement, {String? clientId}) async {
     setState(() => _enCours = true);
+    if (!await accesValide()) {
+      if (!mounted) return;
+      setState(() => _enCours = false);
+      await Navigator.push(context,
+          MaterialPageRoute<void>(builder: (_) => const AbonnementPage()));
+      return;
+    }
+    if (!mounted) return;
     var message = 'Vente enregistrée';
+    // Copie du panier pour le reçu, avant de le vider.
+    final articles = <Article>[
+      for (final (:produit, stock: _) in ref.read(stockProvider).value ?? <LigneStock>[])
+        if (_panier.containsKey(produit.id))
+          (
+            nom: produit.nom,
+            quantite: _panier[produit.id]!,
+            prix: produit.prixVente,
+          ),
+    ];
+    SnackBarAction? action;
     try {
-      await ref.read(databaseProvider).encaisser({..._panier}, paiement);
+      await ref.read(databaseProvider).encaisser({..._panier}, paiement, clientId: clientId);
       _panier.clear();
+      final date = DateTime.now();
+      action = SnackBarAction(
+          label: 'Reçu',
+          onPressed: () => partagerRecu(articles, paiement, date));
     } on StateError catch (e) {
       message = e.message;
     }
     if (!mounted) return;
     setState(() => _enCours = false);
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+        .showSnackBar(SnackBar(
+            content: Text(message), action: action, showCloseIcon: true));
+  }
+
+  Future<void> _aCredit() async {
+    final clients = ref.read(clientsProvider).value ?? <LigneClient>[];
+    if (clients.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Ajoutez d’abord un client dans l’onglet Clients.')));
+      return;
+    }
+    final id = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Crédit pour quel client ?'),
+        children: [
+          for (final (:client, :dette) in clients)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, client.id),
+              child: Text('${client.nom} (doit $dette Ar)'),
+            ),
+        ],
+      ),
+    );
+    if (id != null && mounted) await _encaisser('Crédit', clientId: id);
   }
 
   @override
@@ -39,9 +89,23 @@ class _VentesPageState extends ConsumerState<VentesPage> {
     final lignes = ref.watch(stockProvider).value ?? [];
     final total = lignes.fold<int>(
         0, (s, l) => s + l.produit.prixVente * (_panier[l.produit.id] ?? 0));
+    ref.watch(clientsProvider); // garde la liste prête
     final actif = _panier.isNotEmpty && !_enCours;
     return Scaffold(
-      appBar: AppBar(title: const Text('Nouvelle vente')),
+      appBar: AppBar(title: const Text('Nouvelle vente'), actions: [
+        IconButton(
+          tooltip: 'Abonnement',
+          icon: const Icon(Icons.workspace_premium),
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute<void>(builder: (_) => const AbonnementPage())),
+        ),
+        IconButton(
+          tooltip: 'Réglages du commerce',
+          icon: const Icon(Icons.settings),
+          onPressed: () => Navigator.push(context,
+              MaterialPageRoute<void>(builder: (_) => const ReglagesPage())),
+        ),
+      ]),
       body: ListView(children: [
         for (final (:produit, :stock) in lignes)
           ListTile(
@@ -84,6 +148,10 @@ class _VentesPageState extends ConsumerState<VentesPage> {
                 ),
               ),
           ]),
+          TextButton(
+            onPressed: actif ? _aCredit : null,
+            child: const Text('Vendre à crédit'),
+          ),
         ]),
       ),
     );
