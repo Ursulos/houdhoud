@@ -112,11 +112,27 @@ class HistoriquePage extends ConsumerWidget {
       for (final v in ventes)
         if (v.paiement.startsWith('Annulation:')) v.paiement.substring(11),
     };
+    // Total net du jour par vendeur, annulations déduites.
+    final now = DateTime.now();
+    final debut = DateTime(now.year, now.month, now.day);
+    final parVendeur = <String, int>{};
+    for (final v in ventes.where((v) => !v.date.isBefore(debut))) {
+      final nom = v.vendeur.isEmpty ? 'Non précisé' : v.vendeur;
+      parVendeur[nom] = (parVendeur[nom] ?? 0) + v.total;
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Historique')),
       body: ventes.isEmpty
           ? const Center(child: Text('Aucune vente pour l’instant.'))
           : ListView(children: [
+              for (final e in parVendeur.entries)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.person),
+                  title: Text('Aujourd’hui, ${e.key}'),
+                  trailing: Text(ar(e.value)),
+                ),
+              const Divider(),
               for (final v in ventes)
                 ListTile(
                   leading: Icon(v.total < 0 || annulees.contains(v.id)
@@ -125,6 +141,7 @@ class HistoriquePage extends ConsumerWidget {
                   title: Text(ar(v.total)),
                   subtitle: Text(
                       '${_quand(v.date)}, ${v.paiement.split(':').first}'
+                      '${v.vendeur.isEmpty ? '' : ', ${v.vendeur}'}'
                       '${annulees.contains(v.id) ? ' (annulée)' : ''}'),
                   onTap: () => _detail(context, ref, v),
                 ),

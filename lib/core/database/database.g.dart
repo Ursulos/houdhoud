@@ -1023,6 +1023,18 @@ class $VentesTable extends Ventes with TableInfo<$VentesTable, Vente> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _vendeurMeta = const VerificationMeta(
+    'vendeur',
+  );
+  @override
+  late final GeneratedColumn<String> vendeur = GeneratedColumn<String>(
+    'vendeur',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
   late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
@@ -1034,7 +1046,7 @@ class $VentesTable extends Ventes with TableInfo<$VentesTable, Vente> {
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, total, paiement, date];
+  List<GeneratedColumn> get $columns => [id, total, paiement, vendeur, date];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1068,6 +1080,12 @@ class $VentesTable extends Ventes with TableInfo<$VentesTable, Vente> {
     } else if (isInserting) {
       context.missing(_paiementMeta);
     }
+    if (data.containsKey('vendeur')) {
+      context.handle(
+        _vendeurMeta,
+        vendeur.isAcceptableOrUnknown(data['vendeur']!, _vendeurMeta),
+      );
+    }
     if (data.containsKey('date')) {
       context.handle(
         _dateMeta,
@@ -1095,6 +1113,10 @@ class $VentesTable extends Ventes with TableInfo<$VentesTable, Vente> {
         DriftSqlType.string,
         data['${effectivePrefix}paiement'],
       )!,
+      vendeur: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}vendeur'],
+      )!,
       date: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}date'],
@@ -1112,11 +1134,13 @@ class Vente extends DataClass implements Insertable<Vente> {
   final String id;
   final int total;
   final String paiement;
+  final String vendeur;
   final DateTime date;
   const Vente({
     required this.id,
     required this.total,
     required this.paiement,
+    required this.vendeur,
     required this.date,
   });
   @override
@@ -1125,6 +1149,7 @@ class Vente extends DataClass implements Insertable<Vente> {
     map['id'] = Variable<String>(id);
     map['total'] = Variable<int>(total);
     map['paiement'] = Variable<String>(paiement);
+    map['vendeur'] = Variable<String>(vendeur);
     map['date'] = Variable<DateTime>(date);
     return map;
   }
@@ -1134,6 +1159,7 @@ class Vente extends DataClass implements Insertable<Vente> {
       id: Value(id),
       total: Value(total),
       paiement: Value(paiement),
+      vendeur: Value(vendeur),
       date: Value(date),
     );
   }
@@ -1147,6 +1173,7 @@ class Vente extends DataClass implements Insertable<Vente> {
       id: serializer.fromJson<String>(json['id']),
       total: serializer.fromJson<int>(json['total']),
       paiement: serializer.fromJson<String>(json['paiement']),
+      vendeur: serializer.fromJson<String>(json['vendeur']),
       date: serializer.fromJson<DateTime>(json['date']),
     );
   }
@@ -1157,22 +1184,30 @@ class Vente extends DataClass implements Insertable<Vente> {
       'id': serializer.toJson<String>(id),
       'total': serializer.toJson<int>(total),
       'paiement': serializer.toJson<String>(paiement),
+      'vendeur': serializer.toJson<String>(vendeur),
       'date': serializer.toJson<DateTime>(date),
     };
   }
 
-  Vente copyWith({String? id, int? total, String? paiement, DateTime? date}) =>
-      Vente(
-        id: id ?? this.id,
-        total: total ?? this.total,
-        paiement: paiement ?? this.paiement,
-        date: date ?? this.date,
-      );
+  Vente copyWith({
+    String? id,
+    int? total,
+    String? paiement,
+    String? vendeur,
+    DateTime? date,
+  }) => Vente(
+    id: id ?? this.id,
+    total: total ?? this.total,
+    paiement: paiement ?? this.paiement,
+    vendeur: vendeur ?? this.vendeur,
+    date: date ?? this.date,
+  );
   Vente copyWithCompanion(VentesCompanion data) {
     return Vente(
       id: data.id.present ? data.id.value : this.id,
       total: data.total.present ? data.total.value : this.total,
       paiement: data.paiement.present ? data.paiement.value : this.paiement,
+      vendeur: data.vendeur.present ? data.vendeur.value : this.vendeur,
       date: data.date.present ? data.date.value : this.date,
     );
   }
@@ -1183,13 +1218,14 @@ class Vente extends DataClass implements Insertable<Vente> {
           ..write('id: $id, ')
           ..write('total: $total, ')
           ..write('paiement: $paiement, ')
+          ..write('vendeur: $vendeur, ')
           ..write('date: $date')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, total, paiement, date);
+  int get hashCode => Object.hash(id, total, paiement, vendeur, date);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1197,6 +1233,7 @@ class Vente extends DataClass implements Insertable<Vente> {
           other.id == this.id &&
           other.total == this.total &&
           other.paiement == this.paiement &&
+          other.vendeur == this.vendeur &&
           other.date == this.date);
 }
 
@@ -1204,12 +1241,14 @@ class VentesCompanion extends UpdateCompanion<Vente> {
   final Value<String> id;
   final Value<int> total;
   final Value<String> paiement;
+  final Value<String> vendeur;
   final Value<DateTime> date;
   final Value<int> rowid;
   const VentesCompanion({
     this.id = const Value.absent(),
     this.total = const Value.absent(),
     this.paiement = const Value.absent(),
+    this.vendeur = const Value.absent(),
     this.date = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1217,6 +1256,7 @@ class VentesCompanion extends UpdateCompanion<Vente> {
     required String id,
     required int total,
     required String paiement,
+    this.vendeur = const Value.absent(),
     this.date = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1226,6 +1266,7 @@ class VentesCompanion extends UpdateCompanion<Vente> {
     Expression<String>? id,
     Expression<int>? total,
     Expression<String>? paiement,
+    Expression<String>? vendeur,
     Expression<DateTime>? date,
     Expression<int>? rowid,
   }) {
@@ -1233,6 +1274,7 @@ class VentesCompanion extends UpdateCompanion<Vente> {
       if (id != null) 'id': id,
       if (total != null) 'total': total,
       if (paiement != null) 'paiement': paiement,
+      if (vendeur != null) 'vendeur': vendeur,
       if (date != null) 'date': date,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1242,6 +1284,7 @@ class VentesCompanion extends UpdateCompanion<Vente> {
     Value<String>? id,
     Value<int>? total,
     Value<String>? paiement,
+    Value<String>? vendeur,
     Value<DateTime>? date,
     Value<int>? rowid,
   }) {
@@ -1249,6 +1292,7 @@ class VentesCompanion extends UpdateCompanion<Vente> {
       id: id ?? this.id,
       total: total ?? this.total,
       paiement: paiement ?? this.paiement,
+      vendeur: vendeur ?? this.vendeur,
       date: date ?? this.date,
       rowid: rowid ?? this.rowid,
     );
@@ -1266,6 +1310,9 @@ class VentesCompanion extends UpdateCompanion<Vente> {
     if (paiement.present) {
       map['paiement'] = Variable<String>(paiement.value);
     }
+    if (vendeur.present) {
+      map['vendeur'] = Variable<String>(vendeur.value);
+    }
     if (date.present) {
       map['date'] = Variable<DateTime>(date.value);
     }
@@ -1281,6 +1328,7 @@ class VentesCompanion extends UpdateCompanion<Vente> {
           ..write('id: $id, ')
           ..write('total: $total, ')
           ..write('paiement: $paiement, ')
+          ..write('vendeur: $vendeur, ')
           ..write('date: $date, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3466,6 +3514,7 @@ typedef $$VentesTableCreateCompanionBuilder = VentesCompanion Function({
   required String id,
   required int total,
   required String paiement,
+  Value<String> vendeur,
   Value<DateTime> date,
   Value<int> rowid,
 });
@@ -3473,6 +3522,7 @@ typedef $$VentesTableUpdateCompanionBuilder = VentesCompanion Function({
   Value<String> id,
   Value<int> total,
   Value<String> paiement,
+  Value<String> vendeur,
   Value<DateTime> date,
   Value<int> rowid,
 });
@@ -3521,6 +3571,11 @@ class $$VentesTableFilterComposer
 
   ColumnFilters<String> get paiement => $composableBuilder(
     column: $table.paiement,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get vendeur => $composableBuilder(
+    column: $table.vendeur,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3579,6 +3634,11 @@ class $$VentesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get vendeur => $composableBuilder(
+    column: $table.vendeur,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get date => $composableBuilder(
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
@@ -3602,6 +3662,9 @@ class $$VentesTableAnnotationComposer
 
   GeneratedColumn<String> get paiement =>
       $composableBuilder(column: $table.paiement, builder: (column) => column);
+
+  GeneratedColumn<String> get vendeur =>
+      $composableBuilder(column: $table.vendeur, builder: (column) => column);
 
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
@@ -3663,12 +3726,14 @@ class $$VentesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<int> total = const Value.absent(),
                 Value<String> paiement = const Value.absent(),
+                Value<String> vendeur = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VentesCompanion(
                 id: id,
                 total: total,
                 paiement: paiement,
+                vendeur: vendeur,
                 date: date,
                 rowid: rowid,
               ),
@@ -3677,12 +3742,14 @@ class $$VentesTableTableManager
                 required String id,
                 required int total,
                 required String paiement,
+                Value<String> vendeur = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VentesCompanion.insert(
                 id: id,
                 total: total,
                 paiement: paiement,
+                vendeur: vendeur,
                 date: date,
                 rowid: rowid,
               ),

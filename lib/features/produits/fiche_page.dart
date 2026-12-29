@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database.dart';
 import '../../core/format.dart';
+import '../scanner/scanner_page.dart';
 import 'saisie.dart';
 import 'unites.dart';
 
@@ -73,6 +74,26 @@ class FichePage extends ConsumerWidget {
     if (delta != 0) await db.ajouterMouvement(id, delta, motif: motif);
   }
 
+  Future<void> _codeBarres(BuildContext context, AppDatabase db) async {
+    final code = await Navigator.push<String>(context,
+        MaterialPageRoute(builder: (_) => const ScannerPage()));
+    if (code == null) return;
+    final autres = await (db.select(db.produits)
+          ..where((p) => p.codeBarres.equals(code) & p.id.equals(id).not()))
+        .get();
+    // Un code ne désigne qu'un seul produit.
+    for (final autre in autres) {
+      await db.associerCode(autre.id, '');
+    }
+    await db.associerCode(id, code);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(autres.isEmpty
+              ? 'Code enregistré : $code'
+              : 'Code repris à « ${autres.first.nom} ».')));
+    }
+  }
+
   Future<void> _modifier(
       BuildContext context, AppDatabase db, Produit p) async {
     final v = [p.nom, '${p.prixAchat}', '${p.prixVente}', '${p.seuil}'];
@@ -138,6 +159,23 @@ class FichePage extends ConsumerWidget {
         Text('En stock : $stock ${produit.unite}',
             style: Theme.of(context).textTheme.headlineMedium),
         Text('Achat ${ar(produit.prixAchat)}, vente ${ar(produit.prixVente)}'),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.qr_code_scanner),
+          title: Text(produit.codeBarres.isEmpty
+              ? 'Ajouter un code-barres'
+              : 'Code : ${produit.codeBarres}'),
+          subtitle: produit.codeBarres.isEmpty
+              ? null
+              : const Text('Toucher pour le remplacer'),
+          trailing: produit.codeBarres.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Retirer le code',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => db.associerCode(id, '')),
+          onTap: () => _codeBarres(context, db),
+        ),
         const SizedBox(height: 12),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final (type, nom, icone) in [

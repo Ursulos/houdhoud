@@ -3,7 +3,10 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../role.dart';
+
 part 'database.g.dart';
+
 
 class Produits extends Table {
   TextColumn get id => text()();
@@ -38,6 +41,7 @@ class Ventes extends Table {
   TextColumn get id => text()();
   IntColumn get total => integer()();
   TextColumn get paiement => text()();
+  TextColumn get vendeur => text().withDefault(const Constant(''))();
   DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
 
   @override
@@ -99,7 +103,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'houdhoud'));
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,6 +125,9 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(produits, produits.prixGros);
             if (from >= 2) await m.addColumn(lignesVente, lignesVente.remise);
           }
+          if (from >= 2 && from < 10) {
+            await m.addColumn(ventes, ventes.vendeur);
+          }
           if (from < 3) {
             await m.createTable(clients);
             await m.createTable(dettes);
@@ -140,7 +147,8 @@ class AppDatabase extends _$AppDatabase {
             0, (s, p) => s + p.prixVente * panier[p.id]! - p.remise(panier[p.id]!));
         await into(ventes).insert(VentesCompanion.insert(
             id: venteId, total: total,
-            paiement: clientId == null ? paiement : 'Crédit:$clientId'));
+            paiement: clientId == null ? paiement : 'Crédit:$clientId',
+            vendeur: Value(nomVendeur())));
         if (clientId != null) await ajouterDette(clientId, total);
         for (final p in articles) {
           final quantite = panier[p.id]!;
@@ -185,7 +193,10 @@ class AppDatabase extends _$AppDatabase {
         }
         final id = const Uuid().v4();
         await into(ventes).insert(VentesCompanion.insert(
-            id: id, total: -v.total, paiement: marque));
+            id: id,
+            total: -v.total,
+            paiement: marque,
+            vendeur: Value(nomVendeur())));
         final lignes = await (select(lignesVente)
               ..where((l) => l.venteId.equals(v.id)))
             .get();
