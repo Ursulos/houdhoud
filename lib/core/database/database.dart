@@ -12,6 +12,9 @@ class Produits extends Table {
   IntColumn get prixVente => integer()(); // ariary
   IntColumn get seuil => integer().withDefault(const Constant(5))();
   TextColumn get codeBarres => text().withDefault(const Constant(''))();
+  TextColumn get unite => text().withDefault(const Constant('pièce'))();
+  TextColumn get paquet => text().withDefault(const Constant(''))();
+  IntColumn get contenance => integer().withDefault(const Constant(1))();
   IntColumn get maj => integer().withDefault(const Constant(0))();
 
   @override
@@ -94,7 +97,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'houdhoud'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +110,11 @@ class AppDatabase extends _$AppDatabase {
           if (from < 5) await m.createTable(depenses);
           if (from < 6) await m.addColumn(produits, produits.codeBarres);
           if (from < 7) await m.addColumn(mouvements, mouvements.motif);
+          if (from < 8) {
+            await m.addColumn(produits, produits.unite);
+            await m.addColumn(produits, produits.paquet);
+            await m.addColumn(produits, produits.contenance);
+          }
           if (from < 3) {
             await m.createTable(clients);
             await m.createTable(dettes);
@@ -196,6 +204,14 @@ class AppDatabase extends _$AppDatabase {
   Future<void> associerCode(String id, String code) =>
       (update(produits)..where((p) => p.id.equals(id))).write(ProduitsCompanion(
           codeBarres: Value(code),
+          maj: Value(DateTime.now().millisecondsSinceEpoch)));
+
+  Future<void> reglerUnites(
+          String id, String unite, String paquet, int contenance) =>
+      (update(produits)..where((p) => p.id.equals(id))).write(ProduitsCompanion(
+          unite: Value(unite),
+          paquet: Value(paquet),
+          contenance: Value(contenance),
           maj: Value(DateTime.now().millisecondsSinceEpoch)));
 
   Future<void> ajouterClient(String nom, String telephone) =>

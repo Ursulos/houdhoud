@@ -70,6 +70,38 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _uniteMeta = const VerificationMeta('unite');
+  @override
+  late final GeneratedColumn<String> unite = GeneratedColumn<String>(
+    'unite',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pièce'),
+  );
+  static const VerificationMeta _paquetMeta = const VerificationMeta('paquet');
+  @override
+  late final GeneratedColumn<String> paquet = GeneratedColumn<String>(
+    'paquet',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _contenanceMeta = const VerificationMeta(
+    'contenance',
+  );
+  @override
+  late final GeneratedColumn<int> contenance = GeneratedColumn<int>(
+    'contenance',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   static const VerificationMeta _majMeta = const VerificationMeta('maj');
   @override
   late final GeneratedColumn<int> maj = GeneratedColumn<int>(
@@ -88,6 +120,9 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
     prixVente,
     seuil,
     codeBarres,
+    unite,
+    paquet,
+    contenance,
     maj,
   ];
   @override
@@ -143,6 +178,24 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
         codeBarres.isAcceptableOrUnknown(data['code_barres']!, _codeBarresMeta),
       );
     }
+    if (data.containsKey('unite')) {
+      context.handle(
+        _uniteMeta,
+        unite.isAcceptableOrUnknown(data['unite']!, _uniteMeta),
+      );
+    }
+    if (data.containsKey('paquet')) {
+      context.handle(
+        _paquetMeta,
+        paquet.isAcceptableOrUnknown(data['paquet']!, _paquetMeta),
+      );
+    }
+    if (data.containsKey('contenance')) {
+      context.handle(
+        _contenanceMeta,
+        contenance.isAcceptableOrUnknown(data['contenance']!, _contenanceMeta),
+      );
+    }
     if (data.containsKey('maj')) {
       context.handle(
         _majMeta,
@@ -182,6 +235,18 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
         DriftSqlType.string,
         data['${effectivePrefix}code_barres'],
       )!,
+      unite: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unite'],
+      )!,
+      paquet: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paquet'],
+      )!,
+      contenance: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}contenance'],
+      )!,
       maj: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}maj'],
@@ -202,6 +267,9 @@ class Produit extends DataClass implements Insertable<Produit> {
   final int prixVente;
   final int seuil;
   final String codeBarres;
+  final String unite;
+  final String paquet;
+  final int contenance;
   final int maj;
   const Produit({
     required this.id,
@@ -210,6 +278,9 @@ class Produit extends DataClass implements Insertable<Produit> {
     required this.prixVente,
     required this.seuil,
     required this.codeBarres,
+    required this.unite,
+    required this.paquet,
+    required this.contenance,
     required this.maj,
   });
   @override
@@ -221,6 +292,9 @@ class Produit extends DataClass implements Insertable<Produit> {
     map['prix_vente'] = Variable<int>(prixVente);
     map['seuil'] = Variable<int>(seuil);
     map['code_barres'] = Variable<String>(codeBarres);
+    map['unite'] = Variable<String>(unite);
+    map['paquet'] = Variable<String>(paquet);
+    map['contenance'] = Variable<int>(contenance);
     map['maj'] = Variable<int>(maj);
     return map;
   }
@@ -233,6 +307,9 @@ class Produit extends DataClass implements Insertable<Produit> {
       prixVente: Value(prixVente),
       seuil: Value(seuil),
       codeBarres: Value(codeBarres),
+      unite: Value(unite),
+      paquet: Value(paquet),
+      contenance: Value(contenance),
       maj: Value(maj),
     );
   }
@@ -249,6 +326,9 @@ class Produit extends DataClass implements Insertable<Produit> {
       prixVente: serializer.fromJson<int>(json['prixVente']),
       seuil: serializer.fromJson<int>(json['seuil']),
       codeBarres: serializer.fromJson<String>(json['codeBarres']),
+      unite: serializer.fromJson<String>(json['unite']),
+      paquet: serializer.fromJson<String>(json['paquet']),
+      contenance: serializer.fromJson<int>(json['contenance']),
       maj: serializer.fromJson<int>(json['maj']),
     );
   }
@@ -262,6 +342,9 @@ class Produit extends DataClass implements Insertable<Produit> {
       'prixVente': serializer.toJson<int>(prixVente),
       'seuil': serializer.toJson<int>(seuil),
       'codeBarres': serializer.toJson<String>(codeBarres),
+      'unite': serializer.toJson<String>(unite),
+      'paquet': serializer.toJson<String>(paquet),
+      'contenance': serializer.toJson<int>(contenance),
       'maj': serializer.toJson<int>(maj),
     };
   }
@@ -273,6 +356,9 @@ class Produit extends DataClass implements Insertable<Produit> {
     int? prixVente,
     int? seuil,
     String? codeBarres,
+    String? unite,
+    String? paquet,
+    int? contenance,
     int? maj,
   }) => Produit(
     id: id ?? this.id,
@@ -281,6 +367,9 @@ class Produit extends DataClass implements Insertable<Produit> {
     prixVente: prixVente ?? this.prixVente,
     seuil: seuil ?? this.seuil,
     codeBarres: codeBarres ?? this.codeBarres,
+    unite: unite ?? this.unite,
+    paquet: paquet ?? this.paquet,
+    contenance: contenance ?? this.contenance,
     maj: maj ?? this.maj,
   );
   Produit copyWithCompanion(ProduitsCompanion data) {
@@ -293,6 +382,11 @@ class Produit extends DataClass implements Insertable<Produit> {
       codeBarres: data.codeBarres.present
           ? data.codeBarres.value
           : this.codeBarres,
+      unite: data.unite.present ? data.unite.value : this.unite,
+      paquet: data.paquet.present ? data.paquet.value : this.paquet,
+      contenance: data.contenance.present
+          ? data.contenance.value
+          : this.contenance,
       maj: data.maj.present ? data.maj.value : this.maj,
     );
   }
@@ -306,14 +400,27 @@ class Produit extends DataClass implements Insertable<Produit> {
           ..write('prixVente: $prixVente, ')
           ..write('seuil: $seuil, ')
           ..write('codeBarres: $codeBarres, ')
+          ..write('unite: $unite, ')
+          ..write('paquet: $paquet, ')
+          ..write('contenance: $contenance, ')
           ..write('maj: $maj')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, nom, prixAchat, prixVente, seuil, codeBarres, maj);
+  int get hashCode => Object.hash(
+    id,
+    nom,
+    prixAchat,
+    prixVente,
+    seuil,
+    codeBarres,
+    unite,
+    paquet,
+    contenance,
+    maj,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -324,6 +431,9 @@ class Produit extends DataClass implements Insertable<Produit> {
           other.prixVente == this.prixVente &&
           other.seuil == this.seuil &&
           other.codeBarres == this.codeBarres &&
+          other.unite == this.unite &&
+          other.paquet == this.paquet &&
+          other.contenance == this.contenance &&
           other.maj == this.maj);
 }
 
@@ -334,6 +444,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
   final Value<int> prixVente;
   final Value<int> seuil;
   final Value<String> codeBarres;
+  final Value<String> unite;
+  final Value<String> paquet;
+  final Value<int> contenance;
   final Value<int> maj;
   final Value<int> rowid;
   const ProduitsCompanion({
@@ -343,6 +456,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     this.prixVente = const Value.absent(),
     this.seuil = const Value.absent(),
     this.codeBarres = const Value.absent(),
+    this.unite = const Value.absent(),
+    this.paquet = const Value.absent(),
+    this.contenance = const Value.absent(),
     this.maj = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -353,6 +469,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     required int prixVente,
     this.seuil = const Value.absent(),
     this.codeBarres = const Value.absent(),
+    this.unite = const Value.absent(),
+    this.paquet = const Value.absent(),
+    this.contenance = const Value.absent(),
     this.maj = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -366,6 +485,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     Expression<int>? prixVente,
     Expression<int>? seuil,
     Expression<String>? codeBarres,
+    Expression<String>? unite,
+    Expression<String>? paquet,
+    Expression<int>? contenance,
     Expression<int>? maj,
     Expression<int>? rowid,
   }) {
@@ -376,6 +498,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
       if (prixVente != null) 'prix_vente': prixVente,
       if (seuil != null) 'seuil': seuil,
       if (codeBarres != null) 'code_barres': codeBarres,
+      if (unite != null) 'unite': unite,
+      if (paquet != null) 'paquet': paquet,
+      if (contenance != null) 'contenance': contenance,
       if (maj != null) 'maj': maj,
       if (rowid != null) 'rowid': rowid,
     });
@@ -388,6 +513,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     Value<int>? prixVente,
     Value<int>? seuil,
     Value<String>? codeBarres,
+    Value<String>? unite,
+    Value<String>? paquet,
+    Value<int>? contenance,
     Value<int>? maj,
     Value<int>? rowid,
   }) {
@@ -398,6 +526,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
       prixVente: prixVente ?? this.prixVente,
       seuil: seuil ?? this.seuil,
       codeBarres: codeBarres ?? this.codeBarres,
+      unite: unite ?? this.unite,
+      paquet: paquet ?? this.paquet,
+      contenance: contenance ?? this.contenance,
       maj: maj ?? this.maj,
       rowid: rowid ?? this.rowid,
     );
@@ -424,6 +555,15 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     if (codeBarres.present) {
       map['code_barres'] = Variable<String>(codeBarres.value);
     }
+    if (unite.present) {
+      map['unite'] = Variable<String>(unite.value);
+    }
+    if (paquet.present) {
+      map['paquet'] = Variable<String>(paquet.value);
+    }
+    if (contenance.present) {
+      map['contenance'] = Variable<int>(contenance.value);
+    }
     if (maj.present) {
       map['maj'] = Variable<int>(maj.value);
     }
@@ -442,6 +582,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
           ..write('prixVente: $prixVente, ')
           ..write('seuil: $seuil, ')
           ..write('codeBarres: $codeBarres, ')
+          ..write('unite: $unite, ')
+          ..write('paquet: $paquet, ')
+          ..write('contenance: $contenance, ')
           ..write('maj: $maj, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -2407,6 +2550,9 @@ typedef $$ProduitsTableCreateCompanionBuilder = ProduitsCompanion Function({
   required int prixVente,
   Value<int> seuil,
   Value<String> codeBarres,
+  Value<String> unite,
+  Value<String> paquet,
+  Value<int> contenance,
   Value<int> maj,
   Value<int> rowid,
 });
@@ -2417,6 +2563,9 @@ typedef $$ProduitsTableUpdateCompanionBuilder = ProduitsCompanion Function({
   Value<int> prixVente,
   Value<int> seuil,
   Value<String> codeBarres,
+  Value<String> unite,
+  Value<String> paquet,
+  Value<int> contenance,
   Value<int> maj,
   Value<int> rowid,
 });
@@ -2498,6 +2647,21 @@ class $$ProduitsTableFilterComposer
 
   ColumnFilters<String> get codeBarres => $composableBuilder(
     column: $table.codeBarres,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unite => $composableBuilder(
+    column: $table.unite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paquet => $composableBuilder(
+    column: $table.paquet,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get contenance => $composableBuilder(
+    column: $table.contenance,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2596,6 +2760,21 @@ class $$ProduitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get unite => $composableBuilder(
+    column: $table.unite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paquet => $composableBuilder(
+    column: $table.paquet,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get contenance => $composableBuilder(
+    column: $table.contenance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get maj => $composableBuilder(
     column: $table.maj,
     builder: (column) => ColumnOrderings(column),
@@ -2628,6 +2807,17 @@ class $$ProduitsTableAnnotationComposer
 
   GeneratedColumn<String> get codeBarres => $composableBuilder(
     column: $table.codeBarres,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get unite =>
+      $composableBuilder(column: $table.unite, builder: (column) => column);
+
+  GeneratedColumn<String> get paquet =>
+      $composableBuilder(column: $table.paquet, builder: (column) => column);
+
+  GeneratedColumn<int> get contenance => $composableBuilder(
+    column: $table.contenance,
     builder: (column) => column,
   );
 
@@ -2719,6 +2909,9 @@ class $$ProduitsTableTableManager
                 Value<int> prixVente = const Value.absent(),
                 Value<int> seuil = const Value.absent(),
                 Value<String> codeBarres = const Value.absent(),
+                Value<String> unite = const Value.absent(),
+                Value<String> paquet = const Value.absent(),
+                Value<int> contenance = const Value.absent(),
                 Value<int> maj = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProduitsCompanion(
@@ -2728,6 +2921,9 @@ class $$ProduitsTableTableManager
                 prixVente: prixVente,
                 seuil: seuil,
                 codeBarres: codeBarres,
+                unite: unite,
+                paquet: paquet,
+                contenance: contenance,
                 maj: maj,
                 rowid: rowid,
               ),
@@ -2739,6 +2935,9 @@ class $$ProduitsTableTableManager
                 required int prixVente,
                 Value<int> seuil = const Value.absent(),
                 Value<String> codeBarres = const Value.absent(),
+                Value<String> unite = const Value.absent(),
+                Value<String> paquet = const Value.absent(),
+                Value<int> contenance = const Value.absent(),
                 Value<int> maj = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProduitsCompanion.insert(
@@ -2748,6 +2947,9 @@ class $$ProduitsTableTableManager
                 prixVente: prixVente,
                 seuil: seuil,
                 codeBarres: codeBarres,
+                unite: unite,
+                paquet: paquet,
+                contenance: contenance,
                 maj: maj,
                 rowid: rowid,
               ),

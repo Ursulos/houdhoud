@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/database.dart';
 import '../../core/format.dart';
 import 'saisie.dart';
+import 'unites.dart';
 
 final _historique =
     StreamProvider.autoDispose.family<List<Mouvement>, String>((ref, id) {
@@ -32,8 +33,14 @@ class FichePage extends ConsumerWidget {
       );
 
   Future<void> _bouger(BuildContext context, AppDatabase db, int stock,
-      String type) async {
+      String type, Produit p) async {
     final compter = type == 'compter';
+    var facteur = 1;
+    if (type == 'entree') {
+      final f = await choisirConditionnement(context, p);
+      if (f == null || !context.mounted) return;
+      facteur = f;
+    }
     final n = await saisirNombre(
         context,
         compter
@@ -42,7 +49,7 @@ class FichePage extends ConsumerWidget {
                 ? 'Quantité reçue'
                 : 'Quantité sortie');
     if (n == null || !context.mounted) return;
-    var delta = compter ? n - stock : n;
+    var delta = compter ? n - stock : n * facteur;
     var motif = 'Inventaire';
     if (!compter) {
       final choix = await _motif(
@@ -119,12 +126,16 @@ class FichePage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(produit.nom), actions: [
         IconButton(
+            tooltip: 'Unités',
+            icon: const Icon(Icons.straighten),
+            onPressed: () => reglerUnites(context, db, produit)),
+        IconButton(
             tooltip: 'Modifier',
             icon: const Icon(Icons.edit),
             onPressed: () => _modifier(context, db, produit)),
       ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text('En stock : $stock',
+        Text('En stock : $stock ${produit.unite}',
             style: Theme.of(context).textTheme.headlineMedium),
         Text('Achat ${ar(produit.prixAchat)}, vente ${ar(produit.prixVente)}'),
         const SizedBox(height: 12),
@@ -137,7 +148,7 @@ class FichePage extends ConsumerWidget {
             FilledButton.tonalIcon(
                 icon: Icon(icone),
                 label: Text(nom),
-                onPressed: () => _bouger(context, db, stock, type)),
+                onPressed: () => _bouger(context, db, stock, type, produit)),
         ]),
         const Divider(height: 32),
         for (final m in mouvements)

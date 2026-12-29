@@ -264,13 +264,15 @@ class _VentesPageState extends ConsumerState<VentesPage> {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis),
                               const Spacer(),
-                              Text(ar(produit.prixVente),
+                              Text('${ar(produit.prixVente)} / ${produit.unite}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style:
                                       Theme.of(context).textTheme.titleMedium),
                               Text(
                                 stock <= 0
                                     ? 'Rupture'
-                                    : '${tr('stock')} : $stock'
+                                    : '${tr('stock')} : $stock ${produit.unite}'
                                         '${n > 0 ? '  ×$n' : ''}',
                                 style: TextStyle(
                                     color: stock <= produit.seuil
