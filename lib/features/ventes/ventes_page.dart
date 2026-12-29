@@ -7,6 +7,7 @@ import '../abonnement/abonnement.dart';
 import '../factures/recu.dart';
 import '../historique/historique_page.dart';
 import '../reglages/reglages_page.dart';
+import '../scanner/scanner_page.dart';
 
 class VentesPage extends ConsumerStatefulWidget {
   const VentesPage({super.key});
@@ -62,6 +63,40 @@ class _VentesPageState extends ConsumerState<VentesPage> {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(
             content: Text(message), action: action, showCloseIcon: true));
+  }
+
+  Future<void> _scanner(List<LigneStock> lignes) async {
+    final code = await Navigator.push<String>(context,
+        MaterialPageRoute(builder: (_) => const ScannerPage()));
+    if (code == null || !mounted) return;
+    var trouve =
+        lignes.where((l) => l.produit.codeBarres == code).firstOrNull;
+    if (trouve == null) {
+      // Code inconnu : on l'associe une fois pour toutes à un produit.
+      trouve = await showDialog<LigneStock>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('Code inconnu. Quel produit est-ce ?'),
+          children: [
+            for (final l in lignes)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(context, l),
+                child: Text(l.produit.nom),
+              ),
+          ],
+        ),
+      );
+      if (trouve == null || !mounted) return;
+      await ref.read(databaseProvider).associerCode(trouve.produit.id, code);
+      if (!mounted) return;
+    }
+    final id = trouve.produit.id;
+    if ((_panier[id] ?? 0) < trouve.stock) {
+      _changer(id, 1);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Stock insuffisant : ${trouve.produit.nom}')));
+    }
   }
 
   Future<void> _aCredit() async {
@@ -153,6 +188,11 @@ class _VentesPageState extends ConsumerState<VentesPage> {
             ]),
           ),
       ]),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Scanner',
+        onPressed: _enCours ? null : () => _scanner(lignes),
+        child: const Icon(Icons.qr_code_scanner),
+      ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(mainAxisSize: MainAxisSize.min, children: [

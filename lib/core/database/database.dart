@@ -11,6 +11,7 @@ class Produits extends Table {
   IntColumn get prixAchat => integer()(); // ariary
   IntColumn get prixVente => integer()(); // ariary
   IntColumn get seuil => integer().withDefault(const Constant(5))();
+  TextColumn get codeBarres => text().withDefault(const Constant(''))();
   IntColumn get maj => integer().withDefault(const Constant(0))();
 
   @override
@@ -92,7 +93,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'houdhoud'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -103,6 +104,7 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) await m.addColumn(produits, produits.maj);
           if (from < 5) await m.createTable(depenses);
+          if (from < 6) await m.addColumn(produits, produits.codeBarres);
           if (from < 3) {
             await m.createTable(clients);
             await m.createTable(dettes);
@@ -188,6 +190,11 @@ class AppDatabase extends _$AppDatabase {
   Future<void> ajouterDepense(String motif, int montant) =>
       into(depenses).insert(DepensesCompanion.insert(
           id: const Uuid().v4(), motif: motif, montant: montant));
+
+  Future<void> associerCode(String id, String code) =>
+      (update(produits)..where((p) => p.id.equals(id))).write(ProduitsCompanion(
+          codeBarres: Value(code),
+          maj: Value(DateTime.now().millisecondsSinceEpoch)));
 
   Future<void> ajouterClient(String nom, String telephone) =>
       into(clients).insert(ClientsCompanion.insert(
