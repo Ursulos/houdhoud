@@ -2,30 +2,34 @@ import 'package:flutter/material.dart';
 
 import 'logo.dart';
 
-const _carte = Color(0xFF8F1FD9);
-const _fonce = Color(0xFF5B0794);
-const _rose = Color(0xFFFFD6E0);
+const fond = Color(0xFF151021);
+const _carte = Color(0xFF261D38);
+const _fonce = Color(0xFF322648);
+const lilas = Color(0xFFD6A6FF);
+const creme = Color(0xFFFBE2B4);
+const _rose = Color(0xFFFF9DB0);
 
 ThemeData themeHoudhoud() {
   final couleurs = ColorScheme.fromSeed(
           seedColor: violet, brightness: Brightness.dark)
       .copyWith(
-    primary: Colors.white,
-    onPrimary: violet,
-    primaryContainer: _fonce,
+    primary: lilas,
+    onPrimary: fond,
+    primaryContainer: violet,
     onPrimaryContainer: Colors.white,
-    secondaryContainer: _fonce,
+    secondaryContainer: violet,
+    tertiary: creme,
     onSecondaryContainer: Colors.white,
-    surface: violet,
+    surface: fond,
     onSurface: Colors.white,
-    onSurfaceVariant: const Color(0xFFF3E3FF),
+    onSurfaceVariant: const Color(0xFFB9AECB),
     surfaceContainerLowest: _carte,
     surfaceContainerLow: _carte,
     surfaceContainer: _fonce,
     surfaceContainerHigh: _fonce,
     surfaceContainerHighest: _fonce,
-    outline: const Color(0xFFE4BFFF),
-    outlineVariant: const Color(0xFFB266E6),
+    outline: const Color(0xFF6A5A85),
+    outlineVariant: const Color(0xFF3A2D52),
     error: _rose,
   );
   final base = ThemeData(colorScheme: couleurs);
@@ -37,7 +41,15 @@ ThemeData themeHoudhoud() {
   const libelle = TextStyle(fontSize: 16, fontWeight: FontWeight.w800);
 
   return base.copyWith(
-    scaffoldBackgroundColor: violet,
+    scaffoldBackgroundColor: fond,
+    chipTheme: const ChipThemeData(
+        shape: StadiumBorder(), side: BorderSide.none,
+        backgroundColor: _carte, selectedColor: violet, showCheckmark: false),
+    listTileTheme: ListTileThemeData(
+        tileColor: _carte,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: fond, width: 4))),
     textTheme: t.copyWith(
       bodyLarge: gras(t.bodyLarge),
       bodyMedium: gras(t.bodyMedium),
@@ -48,33 +60,35 @@ ThemeData themeHoudhoud() {
       headlineMedium: gras(t.headlineMedium, FontWeight.w900),
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: violet,
+      backgroundColor: fond,
       foregroundColor: Colors.white,
       scrolledUnderElevation: 0,
       titleTextStyle: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: _fonce,
+      fillColor: _carte,
       border: OutlineInputBorder(
           borderSide: BorderSide.none,
           borderRadius: BorderRadius.circular(18)),
     ),
     filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+            backgroundColor: violet,
+            foregroundColor: Colors.white,
             minimumSize: const Size(64, 56),
             shape: forme,
             textStyle: libelle)),
     textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(textStyle: libelle)),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: Colors.white, foregroundColor: violet),
+        backgroundColor: violet, foregroundColor: Colors.white),
     navigationBarTheme: const NavigationBarThemeData(
-      backgroundColor: _fonce,
-      indicatorColor: Colors.white,
+      backgroundColor: _carte,
+      indicatorColor: violet,
       iconTheme: WidgetStateProperty.fromMap({
-        WidgetState.selected: IconThemeData(color: violet),
-        WidgetState.any: IconThemeData(color: Colors.white),
+        WidgetState.selected: IconThemeData(color: Colors.white),
+        WidgetState.any: IconThemeData(color: Color(0xFFB9AECB)),
       }),
     ),
   );

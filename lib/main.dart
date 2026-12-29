@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -33,6 +34,9 @@ class HoudhoudApp extends StatelessWidget {
           title: 'Houdhoud',
           debugShowCheckedModeBanner: false,
           theme: themeHoudhoud(),
+          locale: const Locale('fr'),
+          supportedLocales: const [Locale('fr')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: const SyncAuto(child: Accueil()),
         ),
       );

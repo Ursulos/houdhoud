@@ -5,6 +5,7 @@ import '../../core/database/database.dart';
 import '../../core/format.dart';
 import '../../core/langue.dart';
 import '../../core/logo.dart';
+import 'resume.dart';
 import '../abonnement/abonnement.dart';
 import '../factures/recu.dart';
 import '../produits/saisie.dart';
@@ -21,6 +22,7 @@ class _VentesPageState extends ConsumerState<VentesPage> {
   final _panier = <String, int>{};
   bool _enCours = false;
   String _recherche = '';
+  int _filtre = 0;
 
   void _changer(String id, int delta) => setState(() {
         final n = (_panier[id] ?? 0) + delta;
@@ -208,7 +210,10 @@ class _VentesPageState extends ConsumerState<VentesPage> {
     final lignes = ref.watch(stockProvider).value ?? <LigneStock>[];
     ref.watch(clientsProvider); // garde la liste prête
     final visibles = lignes
-        .where((l) => l.produit.nom.toLowerCase().contains(_recherche))
+        .where((l) =>
+            l.produit.nom.toLowerCase().contains(_recherche) &&
+            (_filtre != 1 || l.stock <= l.produit.seuil) &&
+            (_filtre != 2 || _panier.containsKey(l.produit.id)))
         .toList();
     final couleurs = Theme.of(context).colorScheme;
     final nombre = _panier.values.fold<int>(0, (s, n) => s + n);
@@ -216,7 +221,8 @@ class _VentesPageState extends ConsumerState<VentesPage> {
       appBar: AppBar(
           leading: const Padding(padding: EdgeInsets.all(6), child: Logo()),
           title: Text(tr('Nouvelle vente'))),
-      body: Column(children: [
+      body: LayoutBuilder(builder: (context, c) => Column(children: [
+        if (c.maxHeight >= 560) const Resume(),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Row(children: [
@@ -238,6 +244,16 @@ class _VentesPageState extends ConsumerState<VentesPage> {
             ),
           ]),
         ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Wrap(spacing: 8, children: [
+            for (final (i, nom) in ['Tous', 'Stock bas', 'Au panier'].indexed)
+              ChoiceChip(
+                  label: Text(nom),
+                  selected: _filtre == i,
+                  onSelected: (_) => setState(() => _filtre = i)),
+          ]),
+        ),
         Expanded(
           child: visibles.isEmpty
               ? Center(
@@ -255,9 +271,8 @@ class _VentesPageState extends ConsumerState<VentesPage> {
                   itemBuilder: (context, i) {
                     final (:produit, :stock) = visibles[i];
                     final n = _panier[produit.id] ?? 0;
-                    return Card(
-                      color: n > 0 ? couleurs.primaryContainer : null,
-                      clipBehavior: Clip.antiAlias,
+                    return Tuile(
+                      active: n > 0,
                       child: InkWell(
                         onTap: !_enCours && n < stock
                             ? () => _changer(produit.id, 1)
@@ -306,7 +321,7 @@ class _VentesPageState extends ConsumerState<VentesPage> {
               ),
             ),
           ),
-      ]),
+      ])),
     );
   }
 }
