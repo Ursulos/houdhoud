@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/role.dart';
 import '../compte/compte_page.dart' show supabaseConfigure;
 
 const essai = Duration(days: 14);
@@ -22,17 +23,16 @@ Future<DateTime> finAcces({bool actualiser = false}) async {
   var paye = DateTime.tryParse(await prefs.getString(cle) ?? '');
   if (actualiser) {
     try {
-      final ligne = await Supabase.instance.client
-          .from('abonnements')
-          .select('fin')
-          .maybeSingle()
+      final fin = await Supabase.instance.client
+          .rpc('acces_fin')
           .timeout(const Duration(seconds: 8));
-      paye = ligne == null ? null : DateTime.parse(ligne['fin'] as String);
+      paye = DateTime.tryParse('$fin');
       await prefs.setString(cle, paye?.toIso8601String() ?? '');
     } catch (_) {
       // Hors ligne : on garde la dernière date connue.
     }
   }
+  if (estEmploye.value && paye != null) return paye;
   final finEssai = DateTime.parse(user.createdAt).add(essai);
   return paye != null && paye.isAfter(finEssai) ? paye : finEssai;
 }

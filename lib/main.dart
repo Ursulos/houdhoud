@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/langue.dart';
 import 'core/logo.dart';
+import 'core/role.dart';
 import 'core/sync/auto.dart';
 import 'features/clients/clients_page.dart';
 import 'features/compte/compte_page.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
     await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseCle);
   }
   await chargerLangue();
+  await chargerRole();
   runApp(const ProviderScope(child: HoudhoudApp()));
 }
 
@@ -59,31 +61,38 @@ class _AccueilState extends State<Accueil> {
   void _aller(int i) => setState(() => _page = i);
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-        valueListenable: enMalgache,
-        builder: (context, _, __) {
-          final menus = [
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: Listenable.merge([enMalgache, estEmploye]),
+        builder: (context, _) {
+          final tousMenus = [
             (Icons.point_of_sale, tr('Vente')),
             (Icons.inventory_2, tr('Stock')),
             (Icons.people, tr('Clients')),
             (Icons.bar_chart, tr('Rapports')),
             (Icons.menu, tr('Plus')),
           ];
+          final visibles = estEmploye.value ? [0, 2, 4] : [0, 1, 2, 3, 4];
+          final menus = [for (final i in visibles) tousMenus[i]];
+          final index = _page.clamp(0, visibles.length - 1);
           final large = MediaQuery.sizeOf(context).width >= 720;
           // Pas de const : les textes doivent suivre la langue.
-          final pages = IndexedStack(key: _contenu, index: _page, children: [
+          final tousEcrans = <Widget>[
             VentesPage(),
             ProduitsPage(),
             ClientsPage(),
             RapportsPage(),
             PlusPage(),
-          ]);
+          ];
+          final pages = IndexedStack(
+              key: _contenu,
+              index: index,
+              children: [for (final i in visibles) tousEcrans[i]]);
           return Scaffold(
             body: large
                 ? Row(children: [
                     SafeArea(
                       child: NavigationRail(
-                        selectedIndex: _page,
+                        selectedIndex: index,
                         onDestinationSelected: _aller,
                         labelType: NavigationRailLabelType.all,
                         destinations: [
@@ -99,7 +108,7 @@ class _AccueilState extends State<Accueil> {
             bottomNavigationBar: large
                 ? null
                 : NavigationBar(
-                    selectedIndex: _page,
+                    selectedIndex: index,
                     onDestinationSelected: _aller,
                     destinations: [
                       for (final (icone, nom) in menus)

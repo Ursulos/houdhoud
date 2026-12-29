@@ -3,11 +3,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../database/database.dart';
+import '../role.dart';
 
 /// Toutes les tables ne font qu'ajouter des lignes : on fusionne sans conflit.
 /// A revoir avant de permettre la modification ou la suppression.
 Future<void> _synchroniser(AppDatabase db) async {
   final serveur = Supabase.instance.client;
+  final employe = await serveur.rpc('est_employe') as bool;
+  if (estEmploye.value && !employe) {
+    // Retiré de l'équipe : les données du patron quittent ce téléphone.
+    await viderTelephone(db);
+    await fixerRole(false);
+    return;
+  }
+  await fixerRole(employe);
   const noms = [
     'produits', 'mouvements', 'ventes', 'lignes_vente', 'clients', 'dettes', 'depenses',
   ];
@@ -19,7 +28,7 @@ Future<void> _synchroniser(AppDatabase db) async {
     for (var i = 0; i < locales.length; i += 500) {
       await serveur.from(nom).upsert(
           [for (final l in locales.skip(i).take(500)) l.data],
-          onConflict: 'user_id,id', ignoreDuplicates: nom != 'produits');
+          onConflict: 'user_id,id', ignoreDuplicates: nom != 'produits' || employe);
     }
     }
 
@@ -67,16 +76,8 @@ Future<void> synchroniser(AppDatabase db) =>
 Future<void> quitterCompte(AppDatabase db) async {
   await synchroniser(db);
   await synchroniser(db);
-  await db.transaction(() async {
-    for (final nom in [
-      'depenses', 'dettes', 'clients', 'lignes_vente', 'ventes',
-      'mouvements', 'produits',
-    ]) {
-      await db
-          .delete(db.allTables.firstWhere((t) => t.actualTableName == nom))
-          .go();
-    }
-  });
+  await viderTelephone(db);
+  await fixerRole(false);
   final prefs = SharedPreferencesAsync();
   for (final cle in [
     'commerce_nom', 'commerce_telephone', 'commerce_adresse',
@@ -86,3 +87,14 @@ Future<void> quitterCompte(AppDatabase db) async {
   }
   await Supabase.instance.client.auth.signOut();
 }
+
+Future<void> viderTelephone(AppDatabase db) => db.transaction(() async {
+      for (final nom in [
+        'depenses', 'dettes', 'clients', 'lignes_vente', 'ventes',
+        'mouvements', 'produits',
+      ]) {
+        await db
+            .delete(db.allTables.firstWhere((t) => t.actualTableName == nom))
+            .go();
+      }
+    });
