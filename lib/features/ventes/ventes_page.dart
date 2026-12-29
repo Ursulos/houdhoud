@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/database.dart';
 import '../../core/format.dart';
 import '../../core/langue.dart';
+import '../../core/logo.dart';
 import '../abonnement/abonnement.dart';
 import '../factures/recu.dart';
 import '../produits/saisie.dart';
@@ -212,7 +213,9 @@ class _VentesPageState extends ConsumerState<VentesPage> {
     final couleurs = Theme.of(context).colorScheme;
     final nombre = _panier.values.fold<int>(0, (s, n) => s + n);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Nouvelle vente'))),
+      appBar: AppBar(
+          leading: const Padding(padding: EdgeInsets.all(6), child: Logo()),
+          title: Text(tr('Nouvelle vente'))),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

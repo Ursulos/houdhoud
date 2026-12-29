@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/langue.dart';
+import '../../core/logo.dart';
 import '../abonnement/abonnement.dart';
 import '../achats/achats_page.dart';
 import '../caisse/caisse_page.dart';
@@ -23,6 +24,15 @@ class PlusPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Plus'))),
       body: ListView(children: [
+        Container(
+          color: encre,
+          padding: const EdgeInsets.all(24),
+          child: const Column(children: [
+            Logo(taille: 140),
+            Text('houdhoud',
+                style: TextStyle(color: Colors.white, fontSize: 28)),
+          ]),
+        ),
         entree(Icons.shopping_cart, 'À racheter', const AchatsPage()),
         entree(Icons.history, 'Historique des ventes', const HistoriquePage()),
         entree(Icons.savings, 'Caisse du jour', const CaissePage()),

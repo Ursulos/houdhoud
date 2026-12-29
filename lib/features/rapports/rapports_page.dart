@@ -65,6 +65,7 @@ class _RapportsPageState extends ConsumerState<RapportsPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Rapports'), actions: [
         TextButton(
+          style: TextButton.styleFrom(foregroundColor: Colors.white),
           onPressed: () => Navigator.push(context,
               MaterialPageRoute<void>(builder: (_) => const CaissePage())),
           child: const Text('Caisse'),
