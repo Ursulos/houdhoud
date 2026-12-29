@@ -47,8 +47,9 @@ class _RapportsPageState extends ConsumerState<RapportsPage> {
     final ventes = <String>{};
     final quantites = <String, int>{};
     for (final (:ligne, :nom) in lignes) {
-      chiffre += ligne.quantite * ligne.prixVente;
-      benefice += ligne.quantite * (ligne.prixVente - ligne.prixAchat);
+      chiffre += ligne.quantite * ligne.prixVente - ligne.remise;
+      benefice +=
+          ligne.quantite * (ligne.prixVente - ligne.prixAchat) - ligne.remise;
       ventes.add('${ligne.quantite > 0 ? '+' : '-'}${ligne.venteId}');
       quantites[nom] = (quantites[nom] ?? 0) + ligne.quantite;
     }

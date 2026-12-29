@@ -90,7 +90,8 @@ class _CaissePageState extends ConsumerState<CaissePage> {
             0,
             (s, l) =>
                 s +
-                l.ligne.quantite * (l.ligne.prixVente - l.ligne.prixAchat));
+                l.ligne.quantite * (l.ligne.prixVente - l.ligne.prixAchat) -
+                l.ligne.remise);
     final attendu = _fond + especes + remboursements - sorties;
 
     Widget ligne(String titre, int valeur) =>

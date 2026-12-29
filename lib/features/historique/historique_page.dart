@@ -35,6 +35,7 @@ class HistoriquePage extends ConsumerWidget {
           nom: r.readTable(db.produits).nom,
           quantite: r.readTable(db.lignesVente).quantite,
           prix: r.readTable(db.lignesVente).prixVente,
+          remise: r.readTable(db.lignesVente).remise,
         ),
     ];
     final mode = v.paiement.split(':').first;
@@ -55,7 +56,7 @@ class HistoriquePage extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text(a.nom),
                   subtitle: Text('${a.quantite} × ${ar(a.prix)}'),
-                  trailing: Text(ar(a.quantite * a.prix)),
+                  trailing: Text(ar(a.quantite * a.prix - a.remise)),
                 ),
               if (v.total > 0) ...[
                 FilledButton(

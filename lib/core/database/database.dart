@@ -15,6 +15,7 @@ class Produits extends Table {
   TextColumn get unite => text().withDefault(const Constant('pièce'))();
   TextColumn get paquet => text().withDefault(const Constant(''))();
   IntColumn get contenance => integer().withDefault(const Constant(1))();
+  IntColumn get prixGros => integer().withDefault(const Constant(0))();
   IntColumn get maj => integer().withDefault(const Constant(0))();
 
   @override
@@ -52,6 +53,7 @@ class LignesVente extends Table {
   IntColumn get quantite => integer()();
   IntColumn get prixVente => integer()();
   IntColumn get prixAchat => integer()();
+  IntColumn get remise => integer().withDefault(const Constant(0))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -97,7 +99,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'houdhoud'));
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -115,6 +117,10 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(produits, produits.paquet);
             await m.addColumn(produits, produits.contenance);
           }
+          if (from < 9) {
+            await m.addColumn(produits, produits.prixGros);
+            if (from >= 2) await m.addColumn(lignesVente, lignesVente.remise);
+          }
           if (from < 3) {
             await m.createTable(clients);
             await m.createTable(dettes);
@@ -131,7 +137,7 @@ class AppDatabase extends _$AppDatabase {
               ..where((p) => p.id.isIn(panier.keys)))
             .get();
         final total = articles.fold<int>(
-            0, (s, p) => s + p.prixVente * panier[p.id]!);
+            0, (s, p) => s + p.prixVente * panier[p.id]! - p.remise(panier[p.id]!));
         await into(ventes).insert(VentesCompanion.insert(
             id: venteId, total: total,
             paiement: clientId == null ? paiement : 'Crédit:$clientId'));
@@ -152,7 +158,8 @@ class AppDatabase extends _$AppDatabase {
               produitId: p.id,
               quantite: quantite,
               prixVente: p.prixVente,
-              prixAchat: p.prixAchat));
+              prixAchat: p.prixAchat,
+              remise: Value(p.remise(quantite))));
           await ajouterMouvement(p.id, -quantite, motif: 'Vente');
         }
       });
@@ -189,7 +196,8 @@ class AppDatabase extends _$AppDatabase {
               produitId: l.produitId,
               quantite: -l.quantite,
               prixVente: l.prixVente,
-              prixAchat: l.prixAchat));
+              prixAchat: l.prixAchat,
+              remise: Value(-l.remise)));
           await ajouterMouvement(l.produitId, l.quantite, motif: 'Annulation');
         }
         if (v.paiement.startsWith('Crédit:')) {
@@ -207,11 +215,13 @@ class AppDatabase extends _$AppDatabase {
           maj: Value(DateTime.now().millisecondsSinceEpoch)));
 
   Future<void> reglerUnites(
-          String id, String unite, String paquet, int contenance) =>
+          String id, String unite, String paquet, int contenance,
+          int prixGros) =>
       (update(produits)..where((p) => p.id.equals(id))).write(ProduitsCompanion(
           unite: Value(unite),
           paquet: Value(paquet),
           contenance: Value(contenance),
+          prixGros: Value(prixGros),
           maj: Value(DateTime.now().millisecondsSinceEpoch)));
 
   Future<void> ajouterClient(String nom, String telephone) =>
@@ -281,3 +291,12 @@ final stockProvider = StreamProvider<List<LigneStock>>(
 
 final clientsProvider = StreamProvider<List<LigneClient>>(
     (ref) => ref.watch(databaseProvider).suivreClients());
+
+extension PrixDeGros on Produit {
+  /// Montant retiré pour chaque lot complet vendu au prix de gros.
+  int remise(int quantite) {
+    final ecart = contenance * prixVente - prixGros;
+    if (prixGros <= 0 || contenance <= 1 || ecart <= 0) return 0;
+    return (quantite ~/ contenance) * ecart;
+  }
+}

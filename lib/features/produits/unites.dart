@@ -11,6 +11,7 @@ Future<void> reglerUnites(
   var unite = p.unite;
   var paquet = p.paquet;
   var contenance = '${p.contenance}';
+  var gros = p.prixGros > 0 ? '${p.prixGros}' : '';
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => StatefulBuilder(
@@ -39,6 +40,13 @@ Future<void> reglerUnites(
               decoration: const InputDecoration(
                   labelText: 'Nombre d’unités par gros'),
               onChanged: (t) => contenance = t.trim()),
+          const SizedBox(height: 8),
+          TextFormField(
+              initialValue: gros,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                  labelText: 'Prix de vente du lot (facultatif)'),
+              onChanged: (t) => gros = t.trim()),
         ]),
         actions: [
           FilledButton(
@@ -50,7 +58,8 @@ Future<void> reglerUnites(
   );
   if (ok != true) return;
   final n = int.tryParse(contenance) ?? 1;
-  await db.reglerUnites(p.id, unite, paquet, n < 1 ? 1 : n);
+  await db.reglerUnites(p.id, unite, paquet, n < 1 ? 1 : n,
+      int.tryParse(gros) ?? 0);
 }
 
 /// Combien d'unités vaut chaque quantité saisie (1, ou la contenance).

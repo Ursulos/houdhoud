@@ -45,6 +45,7 @@ class _VentesPageState extends ConsumerState<VentesPage> {
             nom: produit.nom,
             quantite: _panier[produit.id]!,
             prix: produit.prixVente,
+            remise: produit.remise(_panier[produit.id]!),
           ),
     ];
     SnackBarAction? action;
@@ -147,7 +148,8 @@ class _VentesPageState extends ConsumerState<VentesPage> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(produit.nom),
                       subtitle: Text(
-                          ar(produit.prixVente * (_panier[produit.id] ?? 0))),
+                          ar(produit.prixVente * (_panier[produit.id] ?? 0) -
+                          produit.remise(_panier[produit.id] ?? 0))),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(
                             tooltip: tr('Retirer'),
@@ -196,7 +198,9 @@ class _VentesPageState extends ConsumerState<VentesPage> {
   }
 
   int _total(List<LigneStock> lignes) => lignes.fold<int>(
-      0, (s, l) => s + l.produit.prixVente * (_panier[l.produit.id] ?? 0));
+      0, (s, l) => s +
+          l.produit.prixVente * (_panier[l.produit.id] ?? 0) -
+          l.produit.remise(_panier[l.produit.id] ?? 0));
 
   @override
   Widget build(BuildContext context) {

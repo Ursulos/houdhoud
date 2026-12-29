@@ -102,6 +102,18 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _prixGrosMeta = const VerificationMeta(
+    'prixGros',
+  );
+  @override
+  late final GeneratedColumn<int> prixGros = GeneratedColumn<int>(
+    'prix_gros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _majMeta = const VerificationMeta('maj');
   @override
   late final GeneratedColumn<int> maj = GeneratedColumn<int>(
@@ -123,6 +135,7 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
     unite,
     paquet,
     contenance,
+    prixGros,
     maj,
   ];
   @override
@@ -196,6 +209,12 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
         contenance.isAcceptableOrUnknown(data['contenance']!, _contenanceMeta),
       );
     }
+    if (data.containsKey('prix_gros')) {
+      context.handle(
+        _prixGrosMeta,
+        prixGros.isAcceptableOrUnknown(data['prix_gros']!, _prixGrosMeta),
+      );
+    }
     if (data.containsKey('maj')) {
       context.handle(
         _majMeta,
@@ -247,6 +266,10 @@ class $ProduitsTable extends Produits with TableInfo<$ProduitsTable, Produit> {
         DriftSqlType.int,
         data['${effectivePrefix}contenance'],
       )!,
+      prixGros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}prix_gros'],
+      )!,
       maj: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}maj'],
@@ -270,6 +293,7 @@ class Produit extends DataClass implements Insertable<Produit> {
   final String unite;
   final String paquet;
   final int contenance;
+  final int prixGros;
   final int maj;
   const Produit({
     required this.id,
@@ -281,6 +305,7 @@ class Produit extends DataClass implements Insertable<Produit> {
     required this.unite,
     required this.paquet,
     required this.contenance,
+    required this.prixGros,
     required this.maj,
   });
   @override
@@ -295,6 +320,7 @@ class Produit extends DataClass implements Insertable<Produit> {
     map['unite'] = Variable<String>(unite);
     map['paquet'] = Variable<String>(paquet);
     map['contenance'] = Variable<int>(contenance);
+    map['prix_gros'] = Variable<int>(prixGros);
     map['maj'] = Variable<int>(maj);
     return map;
   }
@@ -310,6 +336,7 @@ class Produit extends DataClass implements Insertable<Produit> {
       unite: Value(unite),
       paquet: Value(paquet),
       contenance: Value(contenance),
+      prixGros: Value(prixGros),
       maj: Value(maj),
     );
   }
@@ -329,6 +356,7 @@ class Produit extends DataClass implements Insertable<Produit> {
       unite: serializer.fromJson<String>(json['unite']),
       paquet: serializer.fromJson<String>(json['paquet']),
       contenance: serializer.fromJson<int>(json['contenance']),
+      prixGros: serializer.fromJson<int>(json['prixGros']),
       maj: serializer.fromJson<int>(json['maj']),
     );
   }
@@ -345,6 +373,7 @@ class Produit extends DataClass implements Insertable<Produit> {
       'unite': serializer.toJson<String>(unite),
       'paquet': serializer.toJson<String>(paquet),
       'contenance': serializer.toJson<int>(contenance),
+      'prixGros': serializer.toJson<int>(prixGros),
       'maj': serializer.toJson<int>(maj),
     };
   }
@@ -359,6 +388,7 @@ class Produit extends DataClass implements Insertable<Produit> {
     String? unite,
     String? paquet,
     int? contenance,
+    int? prixGros,
     int? maj,
   }) => Produit(
     id: id ?? this.id,
@@ -370,6 +400,7 @@ class Produit extends DataClass implements Insertable<Produit> {
     unite: unite ?? this.unite,
     paquet: paquet ?? this.paquet,
     contenance: contenance ?? this.contenance,
+    prixGros: prixGros ?? this.prixGros,
     maj: maj ?? this.maj,
   );
   Produit copyWithCompanion(ProduitsCompanion data) {
@@ -387,6 +418,7 @@ class Produit extends DataClass implements Insertable<Produit> {
       contenance: data.contenance.present
           ? data.contenance.value
           : this.contenance,
+      prixGros: data.prixGros.present ? data.prixGros.value : this.prixGros,
       maj: data.maj.present ? data.maj.value : this.maj,
     );
   }
@@ -403,6 +435,7 @@ class Produit extends DataClass implements Insertable<Produit> {
           ..write('unite: $unite, ')
           ..write('paquet: $paquet, ')
           ..write('contenance: $contenance, ')
+          ..write('prixGros: $prixGros, ')
           ..write('maj: $maj')
           ..write(')'))
         .toString();
@@ -419,6 +452,7 @@ class Produit extends DataClass implements Insertable<Produit> {
     unite,
     paquet,
     contenance,
+    prixGros,
     maj,
   );
   @override
@@ -434,6 +468,7 @@ class Produit extends DataClass implements Insertable<Produit> {
           other.unite == this.unite &&
           other.paquet == this.paquet &&
           other.contenance == this.contenance &&
+          other.prixGros == this.prixGros &&
           other.maj == this.maj);
 }
 
@@ -447,6 +482,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
   final Value<String> unite;
   final Value<String> paquet;
   final Value<int> contenance;
+  final Value<int> prixGros;
   final Value<int> maj;
   final Value<int> rowid;
   const ProduitsCompanion({
@@ -459,6 +495,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     this.unite = const Value.absent(),
     this.paquet = const Value.absent(),
     this.contenance = const Value.absent(),
+    this.prixGros = const Value.absent(),
     this.maj = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -472,6 +509,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     this.unite = const Value.absent(),
     this.paquet = const Value.absent(),
     this.contenance = const Value.absent(),
+    this.prixGros = const Value.absent(),
     this.maj = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -488,6 +526,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     Expression<String>? unite,
     Expression<String>? paquet,
     Expression<int>? contenance,
+    Expression<int>? prixGros,
     Expression<int>? maj,
     Expression<int>? rowid,
   }) {
@@ -501,6 +540,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
       if (unite != null) 'unite': unite,
       if (paquet != null) 'paquet': paquet,
       if (contenance != null) 'contenance': contenance,
+      if (prixGros != null) 'prix_gros': prixGros,
       if (maj != null) 'maj': maj,
       if (rowid != null) 'rowid': rowid,
     });
@@ -516,6 +556,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     Value<String>? unite,
     Value<String>? paquet,
     Value<int>? contenance,
+    Value<int>? prixGros,
     Value<int>? maj,
     Value<int>? rowid,
   }) {
@@ -529,6 +570,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
       unite: unite ?? this.unite,
       paquet: paquet ?? this.paquet,
       contenance: contenance ?? this.contenance,
+      prixGros: prixGros ?? this.prixGros,
       maj: maj ?? this.maj,
       rowid: rowid ?? this.rowid,
     );
@@ -564,6 +606,9 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
     if (contenance.present) {
       map['contenance'] = Variable<int>(contenance.value);
     }
+    if (prixGros.present) {
+      map['prix_gros'] = Variable<int>(prixGros.value);
+    }
     if (maj.present) {
       map['maj'] = Variable<int>(maj.value);
     }
@@ -585,6 +630,7 @@ class ProduitsCompanion extends UpdateCompanion<Produit> {
           ..write('unite: $unite, ')
           ..write('paquet: $paquet, ')
           ..write('contenance: $contenance, ')
+          ..write('prixGros: $prixGros, ')
           ..write('maj: $maj, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1318,6 +1364,16 @@ class $LignesVenteTable extends LignesVente
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _remiseMeta = const VerificationMeta('remise');
+  @override
+  late final GeneratedColumn<int> remise = GeneratedColumn<int>(
+    'remise',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1326,6 +1382,7 @@ class $LignesVenteTable extends LignesVente
     quantite,
     prixVente,
     prixAchat,
+    remise,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1384,6 +1441,12 @@ class $LignesVenteTable extends LignesVente
     } else if (isInserting) {
       context.missing(_prixAchatMeta);
     }
+    if (data.containsKey('remise')) {
+      context.handle(
+        _remiseMeta,
+        remise.isAcceptableOrUnknown(data['remise']!, _remiseMeta),
+      );
+    }
     return context;
   }
 
@@ -1417,6 +1480,10 @@ class $LignesVenteTable extends LignesVente
         DriftSqlType.int,
         data['${effectivePrefix}prix_achat'],
       )!,
+      remise: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}remise'],
+      )!,
     );
   }
 
@@ -1433,6 +1500,7 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
   final int quantite;
   final int prixVente;
   final int prixAchat;
+  final int remise;
   const LigneVente({
     required this.id,
     required this.venteId,
@@ -1440,6 +1508,7 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
     required this.quantite,
     required this.prixVente,
     required this.prixAchat,
+    required this.remise,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1450,6 +1519,7 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
     map['quantite'] = Variable<int>(quantite);
     map['prix_vente'] = Variable<int>(prixVente);
     map['prix_achat'] = Variable<int>(prixAchat);
+    map['remise'] = Variable<int>(remise);
     return map;
   }
 
@@ -1461,6 +1531,7 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
       quantite: Value(quantite),
       prixVente: Value(prixVente),
       prixAchat: Value(prixAchat),
+      remise: Value(remise),
     );
   }
 
@@ -1476,6 +1547,7 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
       quantite: serializer.fromJson<int>(json['quantite']),
       prixVente: serializer.fromJson<int>(json['prixVente']),
       prixAchat: serializer.fromJson<int>(json['prixAchat']),
+      remise: serializer.fromJson<int>(json['remise']),
     );
   }
   @override
@@ -1488,6 +1560,7 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
       'quantite': serializer.toJson<int>(quantite),
       'prixVente': serializer.toJson<int>(prixVente),
       'prixAchat': serializer.toJson<int>(prixAchat),
+      'remise': serializer.toJson<int>(remise),
     };
   }
 
@@ -1498,6 +1571,7 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
     int? quantite,
     int? prixVente,
     int? prixAchat,
+    int? remise,
   }) => LigneVente(
     id: id ?? this.id,
     venteId: venteId ?? this.venteId,
@@ -1505,6 +1579,7 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
     quantite: quantite ?? this.quantite,
     prixVente: prixVente ?? this.prixVente,
     prixAchat: prixAchat ?? this.prixAchat,
+    remise: remise ?? this.remise,
   );
   LigneVente copyWithCompanion(LignesVenteCompanion data) {
     return LigneVente(
@@ -1514,6 +1589,7 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
       quantite: data.quantite.present ? data.quantite.value : this.quantite,
       prixVente: data.prixVente.present ? data.prixVente.value : this.prixVente,
       prixAchat: data.prixAchat.present ? data.prixAchat.value : this.prixAchat,
+      remise: data.remise.present ? data.remise.value : this.remise,
     );
   }
 
@@ -1525,14 +1601,22 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
           ..write('produitId: $produitId, ')
           ..write('quantite: $quantite, ')
           ..write('prixVente: $prixVente, ')
-          ..write('prixAchat: $prixAchat')
+          ..write('prixAchat: $prixAchat, ')
+          ..write('remise: $remise')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, venteId, produitId, quantite, prixVente, prixAchat);
+  int get hashCode => Object.hash(
+    id,
+    venteId,
+    produitId,
+    quantite,
+    prixVente,
+    prixAchat,
+    remise,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1542,7 +1626,8 @@ class LigneVente extends DataClass implements Insertable<LigneVente> {
           other.produitId == this.produitId &&
           other.quantite == this.quantite &&
           other.prixVente == this.prixVente &&
-          other.prixAchat == this.prixAchat);
+          other.prixAchat == this.prixAchat &&
+          other.remise == this.remise);
 }
 
 class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
@@ -1552,6 +1637,7 @@ class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
   final Value<int> quantite;
   final Value<int> prixVente;
   final Value<int> prixAchat;
+  final Value<int> remise;
   final Value<int> rowid;
   const LignesVenteCompanion({
     this.id = const Value.absent(),
@@ -1560,6 +1646,7 @@ class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
     this.quantite = const Value.absent(),
     this.prixVente = const Value.absent(),
     this.prixAchat = const Value.absent(),
+    this.remise = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LignesVenteCompanion.insert({
@@ -1569,6 +1656,7 @@ class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
     required int quantite,
     required int prixVente,
     required int prixAchat,
+    this.remise = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        venteId = Value(venteId),
@@ -1583,6 +1671,7 @@ class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
     Expression<int>? quantite,
     Expression<int>? prixVente,
     Expression<int>? prixAchat,
+    Expression<int>? remise,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1592,6 +1681,7 @@ class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
       if (quantite != null) 'quantite': quantite,
       if (prixVente != null) 'prix_vente': prixVente,
       if (prixAchat != null) 'prix_achat': prixAchat,
+      if (remise != null) 'remise': remise,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1603,6 +1693,7 @@ class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
     Value<int>? quantite,
     Value<int>? prixVente,
     Value<int>? prixAchat,
+    Value<int>? remise,
     Value<int>? rowid,
   }) {
     return LignesVenteCompanion(
@@ -1612,6 +1703,7 @@ class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
       quantite: quantite ?? this.quantite,
       prixVente: prixVente ?? this.prixVente,
       prixAchat: prixAchat ?? this.prixAchat,
+      remise: remise ?? this.remise,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1637,6 +1729,9 @@ class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
     if (prixAchat.present) {
       map['prix_achat'] = Variable<int>(prixAchat.value);
     }
+    if (remise.present) {
+      map['remise'] = Variable<int>(remise.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1652,6 +1747,7 @@ class LignesVenteCompanion extends UpdateCompanion<LigneVente> {
           ..write('quantite: $quantite, ')
           ..write('prixVente: $prixVente, ')
           ..write('prixAchat: $prixAchat, ')
+          ..write('remise: $remise, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2553,6 +2649,7 @@ typedef $$ProduitsTableCreateCompanionBuilder = ProduitsCompanion Function({
   Value<String> unite,
   Value<String> paquet,
   Value<int> contenance,
+  Value<int> prixGros,
   Value<int> maj,
   Value<int> rowid,
 });
@@ -2566,6 +2663,7 @@ typedef $$ProduitsTableUpdateCompanionBuilder = ProduitsCompanion Function({
   Value<String> unite,
   Value<String> paquet,
   Value<int> contenance,
+  Value<int> prixGros,
   Value<int> maj,
   Value<int> rowid,
 });
@@ -2662,6 +2760,11 @@ class $$ProduitsTableFilterComposer
 
   ColumnFilters<int> get contenance => $composableBuilder(
     column: $table.contenance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get prixGros => $composableBuilder(
+    column: $table.prixGros,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2775,6 +2878,11 @@ class $$ProduitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get prixGros => $composableBuilder(
+    column: $table.prixGros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get maj => $composableBuilder(
     column: $table.maj,
     builder: (column) => ColumnOrderings(column),
@@ -2820,6 +2928,9 @@ class $$ProduitsTableAnnotationComposer
     column: $table.contenance,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get prixGros =>
+      $composableBuilder(column: $table.prixGros, builder: (column) => column);
 
   GeneratedColumn<int> get maj =>
       $composableBuilder(column: $table.maj, builder: (column) => column);
@@ -2912,6 +3023,7 @@ class $$ProduitsTableTableManager
                 Value<String> unite = const Value.absent(),
                 Value<String> paquet = const Value.absent(),
                 Value<int> contenance = const Value.absent(),
+                Value<int> prixGros = const Value.absent(),
                 Value<int> maj = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProduitsCompanion(
@@ -2924,6 +3036,7 @@ class $$ProduitsTableTableManager
                 unite: unite,
                 paquet: paquet,
                 contenance: contenance,
+                prixGros: prixGros,
                 maj: maj,
                 rowid: rowid,
               ),
@@ -2938,6 +3051,7 @@ class $$ProduitsTableTableManager
                 Value<String> unite = const Value.absent(),
                 Value<String> paquet = const Value.absent(),
                 Value<int> contenance = const Value.absent(),
+                Value<int> prixGros = const Value.absent(),
                 Value<int> maj = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProduitsCompanion.insert(
@@ -2950,6 +3064,7 @@ class $$ProduitsTableTableManager
                 unite: unite,
                 paquet: paquet,
                 contenance: contenance,
+                prixGros: prixGros,
                 maj: maj,
                 rowid: rowid,
               ),
@@ -3635,6 +3750,7 @@ typedef $$LignesVenteTableCreateCompanionBuilder =
       required int quantite,
       required int prixVente,
       required int prixAchat,
+      Value<int> remise,
       Value<int> rowid,
     });
 typedef $$LignesVenteTableUpdateCompanionBuilder =
@@ -3645,6 +3761,7 @@ typedef $$LignesVenteTableUpdateCompanionBuilder =
       Value<int> quantite,
       Value<int> prixVente,
       Value<int> prixAchat,
+      Value<int> remise,
       Value<int> rowid,
     });
 
@@ -3713,6 +3830,11 @@ class $$LignesVenteTableFilterComposer
 
   ColumnFilters<int> get prixAchat => $composableBuilder(
     column: $table.prixAchat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get remise => $composableBuilder(
+    column: $table.remise,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3792,6 +3914,11 @@ class $$LignesVenteTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get remise => $composableBuilder(
+    column: $table.remise,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$VentesTableOrderingComposer get venteId {
     final $$VentesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3859,6 +3986,9 @@ class $$LignesVenteTableAnnotationComposer
 
   GeneratedColumn<int> get prixAchat =>
       $composableBuilder(column: $table.prixAchat, builder: (column) => column);
+
+  GeneratedColumn<int> get remise =>
+      $composableBuilder(column: $table.remise, builder: (column) => column);
 
   $$VentesTableAnnotationComposer get venteId {
     final $$VentesTableAnnotationComposer composer = $composerBuilder(
@@ -3941,6 +4071,7 @@ class $$LignesVenteTableTableManager
                 Value<int> quantite = const Value.absent(),
                 Value<int> prixVente = const Value.absent(),
                 Value<int> prixAchat = const Value.absent(),
+                Value<int> remise = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LignesVenteCompanion(
                 id: id,
@@ -3949,6 +4080,7 @@ class $$LignesVenteTableTableManager
                 quantite: quantite,
                 prixVente: prixVente,
                 prixAchat: prixAchat,
+                remise: remise,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3959,6 +4091,7 @@ class $$LignesVenteTableTableManager
                 required int quantite,
                 required int prixVente,
                 required int prixAchat,
+                Value<int> remise = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LignesVenteCompanion.insert(
                 id: id,
@@ -3967,6 +4100,7 @@ class $$LignesVenteTableTableManager
                 quantite: quantite,
                 prixVente: prixVente,
                 prixAchat: prixAchat,
+                remise: remise,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

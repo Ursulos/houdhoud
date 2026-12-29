@@ -3,11 +3,11 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-typedef Article = ({String nom, int quantite, int prix});
+typedef Article = ({String nom, int quantite, int prix, int remise});
 
 Future<void> partagerRecu(
     List<Article> articles, String paiement, DateTime date) async {
-  final total = articles.fold<int>(0, (s, a) => s + a.prix * a.quantite);
+  final total = articles.fold<int>(0, (s, a) => s + a.prix * a.quantite - a.remise);
   final prefs = SharedPreferencesAsync();
   var nomCommerce = await prefs.getString('commerce_nom') ?? '';
   if (nomCommerce.isEmpty) nomCommerce = 'Mon commerce';
@@ -28,11 +28,13 @@ Future<void> partagerRecu(
           pw.Text('${deux(date.day)}/${deux(date.month)}/${date.year} '
               '${deux(date.hour)}:${deux(date.minute)}'),
           pw.Divider(),
-          for (final a in articles)
+          for (final a in articles) ...[
             pw.Row(children: [
               pw.Expanded(child: pw.Text('${a.quantite} x ${a.nom}')),
               pw.Text('${a.quantite * a.prix} Ar'),
             ]),
+            if (a.remise != 0) pw.Text('  Prix de gros : -${a.remise} Ar'),
+          ],
           pw.Divider(),
           pw.Text('Total : $total Ar',
               style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
