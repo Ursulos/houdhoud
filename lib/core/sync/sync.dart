@@ -1,11 +1,12 @@
 import 'package:drift/drift.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../database/database.dart';
 
 /// Toutes les tables ne font qu'ajouter des lignes : on fusionne sans conflit.
 /// A revoir avant de permettre la modification ou la suppression.
-Future<void> synchroniser(AppDatabase db) async {
+Future<void> _synchroniser(AppDatabase db) async {
   final serveur = Supabase.instance.client;
   const noms = [
     'produits', 'mouvements', 'ventes', 'lignes_vente', 'clients', 'dettes', 'depenses',
@@ -51,4 +52,37 @@ Future<void> synchroniser(AppDatabase db) async {
     }
     if (nom == 'produits') await envoyer();
   }
+}
+
+Future<void>? _enCours;
+
+/// Une seule synchronisation à la fois.
+Future<void> synchroniser(AppDatabase db) =>
+    _enCours ??= _synchroniser(db).then((_) async {
+      await SharedPreferencesAsync()
+          .setString('derniere_synchro', DateTime.now().toIso8601String());
+    }).whenComplete(() => _enCours = null);
+
+/// Envoie tout, puis efface ce téléphone. Rien n'est effacé si l'envoi échoue.
+Future<void> quitterCompte(AppDatabase db) async {
+  await synchroniser(db);
+  await synchroniser(db);
+  await db.transaction(() async {
+    for (final nom in [
+      'depenses', 'dettes', 'clients', 'lignes_vente', 'ventes',
+      'mouvements', 'produits',
+    ]) {
+      await db
+          .delete(db.allTables.firstWhere((t) => t.actualTableName == nom))
+          .go();
+    }
+  });
+  final prefs = SharedPreferencesAsync();
+  for (final cle in [
+    'commerce_nom', 'commerce_telephone', 'commerce_adresse',
+    'derniere_synchro',
+  ]) {
+    await prefs.remove(cle);
+  }
+  await Supabase.instance.client.auth.signOut();
 }

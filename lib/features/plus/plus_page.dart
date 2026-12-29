@@ -34,6 +34,10 @@ class PlusPage extends StatelessWidget {
           title: Text('Malagasy / Français'),
           onTap: changerLangue,
         ),
+        const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('powered by Parallelium', textAlign: TextAlign.center),
+        ),
       ]),
     );
   }

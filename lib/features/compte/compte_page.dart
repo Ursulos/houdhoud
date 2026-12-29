@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/database/database.dart';
@@ -46,6 +47,29 @@ class _ComptePageState extends ConsumerState<ComptePage> {
     setState(() => _enCours = false);
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _quitter() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Se déconnecter ?'),
+        content: const Text('Les données seront sauvegardées, puis effacées '
+            'de ce téléphone. Internet est nécessaire.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Non')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Oui')),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      await _faire(() => quitterCompte(ref.read(databaseProvider)),
+          'Déconnecté');
+    }
   }
 
   @override
@@ -99,6 +123,23 @@ class _ComptePageState extends ConsumerState<ComptePage> {
                     () => synchroniser(ref.read(databaseProvider)),
                     'Synchronisation terminée'),
             child: Text(_enCours ? 'Patientez…' : 'Synchroniser'),
+          ),
+          FutureBuilder<String?>(
+            future: SharedPreferencesAsync().getString('derniere_synchro'),
+            builder: (context, s) {
+              final d = DateTime.tryParse(s.data ?? '');
+              return Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(d == null
+                    ? 'Jamais sauvegardé.'
+                    : 'Dernière sauvegarde : ${d.day}/${d.month} à '
+                        '${d.hour}h${'${d.minute}'.padLeft(2, '0')}'),
+              );
+            },
+          ),
+          TextButton(
+            onPressed: _enCours ? null : _quitter,
+            child: const Text('Se déconnecter'),
           ),
         ],
       ]),

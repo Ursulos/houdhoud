@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/langue.dart';
+import 'core/sync/auto.dart';
 import 'features/clients/clients_page.dart';
 import 'features/compte/compte_page.dart';
 import 'features/plus/plus_page.dart';
@@ -35,7 +36,7 @@ class HoudhoudApp extends StatelessWidget {
             filledButtonTheme: FilledButtonThemeData(
                 style: FilledButton.styleFrom(minimumSize: const Size(64, 52))),
           ),
-          home: const Accueil(),
+          home: const SyncAuto(child: Accueil()),
         ),
       );
 }
