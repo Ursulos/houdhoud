@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/langue.dart';
-import 'core/logo.dart';
 import 'core/role.dart';
+import 'core/theme.dart';
 import 'core/sync/auto.dart';
 import 'features/clients/clients_page.dart';
 import 'features/compte/compte_page.dart';
@@ -32,16 +32,7 @@ class HoudhoudApp extends StatelessWidget {
         builder: (context, mg, _) => MaterialApp(
           title: 'Houdhoud',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            colorSchemeSeed: violet,
-            scaffoldBackgroundColor: const Color(0xFFF6EEFC),
-            appBarTheme: const AppBarTheme(
-                backgroundColor: encre, foregroundColor: Colors.white),
-            inputDecorationTheme:
-                const InputDecorationTheme(border: OutlineInputBorder()),
-            filledButtonTheme: FilledButtonThemeData(
-                style: FilledButton.styleFrom(minimumSize: const Size(64, 52))),
-          ),
+          theme: themeHoudhoud(),
           home: const SyncAuto(child: Accueil()),
         ),
       );
