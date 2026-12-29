@@ -1,0 +1,38 @@
+import 'package:flutter/material.dart';
+
+import '../../core/langue.dart';
+import '../abonnement/abonnement.dart';
+import '../caisse/caisse_page.dart';
+import '../compte/compte_page.dart';
+import '../historique/historique_page.dart';
+import '../reglages/reglages_page.dart';
+
+class PlusPage extends StatelessWidget {
+  const PlusPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget entree(IconData icone, String titre, Widget page) => ListTile(
+          leading: Icon(icone),
+          title: Text(titre),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.push(
+              context, MaterialPageRoute<void>(builder: (_) => page)),
+        );
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('Plus'))),
+      body: ListView(children: [
+        entree(Icons.history, 'Historique des ventes', const HistoriquePage()),
+        entree(Icons.savings, 'Caisse du jour', const CaissePage()),
+        entree(Icons.storefront, 'Mon commerce', const ReglagesPage()),
+        entree(Icons.sync, 'Compte et synchronisation', const ComptePage()),
+        entree(Icons.workspace_premium, 'Abonnement', const AbonnementPage()),
+        const ListTile(
+          leading: Icon(Icons.language),
+          title: Text('Malagasy / Français'),
+          onTap: changerLangue,
+        ),
+      ]),
+    );
+  }
+}

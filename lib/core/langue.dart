@@ -12,6 +12,8 @@ Future<void> changerLangue() async {
 }
 
 const _mg = {
+  'Encaisser': 'Handray vola',
+  'Plus': 'Hafa',
   'Vente': 'Varotra',
   'Stock': 'Tahiry',
   'Clients': 'Mpanjifa',

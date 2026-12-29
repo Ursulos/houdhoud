@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database.dart';
+import '../../core/format.dart';
 import '../../core/langue.dart';
 import '../abonnement/abonnement.dart';
 import '../factures/recu.dart';
-import '../historique/historique_page.dart';
-import '../reglages/reglages_page.dart';
 import '../scanner/scanner_page.dart';
 
 class VentesPage extends ConsumerStatefulWidget {
@@ -122,101 +121,173 @@ class _VentesPageState extends ConsumerState<VentesPage> {
     if (id != null && mounted) await _encaisser('Crédit', clientId: id);
   }
 
+  Future<void> _panierOuvert(List<LigneStock> lignes) async {
+    final mode = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, rafraichir) {
+          final articles =
+              lignes.where((l) => _panier.containsKey(l.produit.id)).toList();
+          void changer(String id, int delta) {
+            _changer(id, delta);
+            rafraichir(() {});
+          }
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (:produit, :stock) in articles)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(produit.nom),
+                      subtitle: Text(
+                          ar(produit.prixVente * (_panier[produit.id] ?? 0))),
+                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                        IconButton(
+                            tooltip: tr('Retirer'),
+                            icon: const Icon(Icons.remove),
+                            onPressed: () => changer(produit.id, -1)),
+                        Text('${_panier[produit.id]}'),
+                        IconButton(
+                            tooltip: tr('Ajouter'),
+                            icon: const Icon(Icons.add),
+                            onPressed: (_panier[produit.id] ?? 0) < stock
+                                ? () => changer(produit.id, 1)
+                                : null),
+                      ]),
+                    ),
+                  Text('${tr('Total')} : ${ar(_total(lignes))}',
+                      style: Theme.of(context).textTheme.headlineSmall),
+                  for (final m in ['Espèces', 'Mobile Money', 'Crédit'])
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: FilledButton(
+                        onPressed: _panier.isEmpty
+                            ? null
+                            : () => Navigator.pop(context, m),
+                        child: Text(
+                            tr(m == 'Crédit' ? 'Vendre à crédit' : m)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (mode == null || !mounted) return;
+    mode == 'Crédit' ? await _aCredit() : await _encaisser(mode);
+  }
+
+  int _total(List<LigneStock> lignes) => lignes.fold<int>(
+      0, (s, l) => s + l.produit.prixVente * (_panier[l.produit.id] ?? 0));
+
   @override
   Widget build(BuildContext context) {
-    final lignes = ref.watch(stockProvider).value ?? [];
-    final total = lignes.fold<int>(
-        0, (s, l) => s + l.produit.prixVente * (_panier[l.produit.id] ?? 0));
+    final lignes = ref.watch(stockProvider).value ?? <LigneStock>[];
     ref.watch(clientsProvider); // garde la liste prête
-    final actif = _panier.isNotEmpty && !_enCours;
+    final visibles = lignes
+        .where((l) => l.produit.nom.toLowerCase().contains(_recherche))
+        .toList();
+    final couleurs = Theme.of(context).colorScheme;
+    final nombre = _panier.values.fold<int>(0, (s, n) => s + n);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Nouvelle vente')), actions: [
-        TextButton(
-          onPressed: changerLangue,
-          child: Text(enMalgache.value ? 'FR' : 'MG'),
-        ),
-        IconButton(
-          tooltip: 'Historique des ventes',
-          icon: const Icon(Icons.history),
-          onPressed: () => Navigator.push(context,
-              MaterialPageRoute<void>(builder: (_) => const HistoriquePage())),
-        ),
-        IconButton(
-          tooltip: 'Abonnement',
-          icon: const Icon(Icons.workspace_premium),
-          onPressed: () => Navigator.push(context,
-              MaterialPageRoute<void>(builder: (_) => const AbonnementPage())),
-        ),
-        IconButton(
-          tooltip: 'Réglages du commerce',
-          icon: const Icon(Icons.settings),
-          onPressed: () => Navigator.push(context,
-              MaterialPageRoute<void>(builder: (_) => const ReglagesPage())),
-        ),
-      ]),
-      body: ListView(children: [
+      appBar: AppBar(title: Text(tr('Nouvelle vente'))),
+      body: Column(children: [
         Padding(
-          padding: const EdgeInsets.all(12),
-          child: TextField(
-            decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: tr('Chercher un produit')),
-            onChanged: (t) => setState(() => _recherche = t.toLowerCase()),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: tr('Chercher un produit')),
+                onChanged: (t) =>
+                    setState(() => _recherche = t.toLowerCase()),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+              tooltip: 'Scanner',
+              iconSize: 32,
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: _enCours ? null : () => _scanner(lignes),
+            ),
+          ]),
         ),
-        for (final (:produit, :stock) in lignes.where(
-            (l) => l.produit.nom.toLowerCase().contains(_recherche)))
-          ListTile(
-            title: Text(produit.nom),
-            subtitle: Text('${produit.prixVente} Ar, ${tr('stock')} : $stock'),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              IconButton(
-                tooltip: tr('Retirer'),
-                icon: const Icon(Icons.remove),
-                onPressed: _enCours || !_panier.containsKey(produit.id)
-                    ? null
-                    : () => _changer(produit.id, -1),
+        Expanded(
+          child: visibles.isEmpty
+              ? Center(
+                  child: Text(lignes.isEmpty
+                      ? 'Ajoutez vos produits dans l’onglet Stock.'
+                      : 'Aucun produit trouvé.'))
+              : GridView.builder(
+                  padding: const EdgeInsets.all(8),
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 200,
+                    mainAxisExtent:
+                        MediaQuery.textScalerOf(context).scale(136),
+                  ),
+                  itemCount: visibles.length,
+                  itemBuilder: (context, i) {
+                    final (:produit, :stock) = visibles[i];
+                    final n = _panier[produit.id] ?? 0;
+                    return Card(
+                      color: n > 0 ? couleurs.primaryContainer : null,
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: !_enCours && n < stock
+                            ? () => _changer(produit.id, 1)
+                            : null,
+                        child: Padding(
+                          padding: const EdgeInsets.all(10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(produit.nom,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis),
+                              const Spacer(),
+                              Text(ar(produit.prixVente),
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
+                              Text(
+                                stock <= 0
+                                    ? 'Rupture'
+                                    : '${tr('stock')} : $stock'
+                                        '${n > 0 ? '  ×$n' : ''}',
+                                style: TextStyle(
+                                    color: stock <= produit.seuil
+                                        ? couleurs.error
+                                        : null),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+        if (nombre > 0)
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _enCours ? null : () => _panierOuvert(lignes),
+                child: Text(
+                    '${tr('Encaisser')} ($nombre) : ${ar(_total(lignes))}'),
               ),
-              Text('${_panier[produit.id] ?? 0}'),
-              IconButton(
-                tooltip: tr('Ajouter'),
-                icon: const Icon(Icons.add),
-                onPressed: _enCours || (_panier[produit.id] ?? 0) >= stock
-                    ? null
-                    : () => _changer(produit.id, 1),
-              ),
-            ]),
+            ),
           ),
       ]),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Scanner',
-        onPressed: _enCours ? null : () => _scanner(lignes),
-        child: const Icon(Icons.qr_code_scanner),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('${tr('Total')} : $total Ar',
-              style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Row(children: [
-            for (final mode in ['Espèces', 'Mobile Money'])
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: FilledButton(
-                    onPressed: actif ? () => _encaisser(mode) : null,
-                    child: Text(tr(mode)),
-                  ),
-                ),
-              ),
-          ]),
-          TextButton(
-            onPressed: actif ? _aCredit : null,
-            child: Text(tr('Vendre à crédit')),
-          ),
-        ]),
-      ),
     );
   }
 }
