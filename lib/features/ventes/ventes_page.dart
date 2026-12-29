@@ -6,6 +6,7 @@ import '../../core/format.dart';
 import '../../core/langue.dart';
 import '../abonnement/abonnement.dart';
 import '../factures/recu.dart';
+import '../produits/saisie.dart';
 import '../scanner/scanner_page.dart';
 
 class VentesPage extends ConsumerStatefulWidget {
@@ -152,7 +153,16 @@ class _VentesPageState extends ConsumerState<VentesPage> {
                             tooltip: tr('Retirer'),
                             icon: const Icon(Icons.remove),
                             onPressed: () => changer(produit.id, -1)),
-                        Text('${_panier[produit.id]}'),
+                        TextButton(
+                          onPressed: () async {
+                            final n = await saisirNombre(
+                                context, 'Quantité', _panier[produit.id]);
+                            if (n == null || !context.mounted) return;
+                            changer(produit.id,
+                                n.clamp(0, stock) - (_panier[produit.id] ?? 0));
+                          },
+                          child: Text('${_panier[produit.id] ?? 0}'),
+                        ),
                         IconButton(
                             tooltip: tr('Ajouter'),
                             icon: const Icon(Icons.add),

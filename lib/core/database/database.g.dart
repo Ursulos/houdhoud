@@ -489,6 +489,16 @@ class $MouvementsTable extends Mouvements
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _motifMeta = const VerificationMeta('motif');
+  @override
+  late final GeneratedColumn<String> motif = GeneratedColumn<String>(
+    'motif',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _dateMeta = const VerificationMeta('date');
   @override
   late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
@@ -500,7 +510,7 @@ class $MouvementsTable extends Mouvements
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, produitId, quantite, date];
+  List<GeneratedColumn> get $columns => [id, produitId, quantite, motif, date];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -534,6 +544,12 @@ class $MouvementsTable extends Mouvements
     } else if (isInserting) {
       context.missing(_quantiteMeta);
     }
+    if (data.containsKey('motif')) {
+      context.handle(
+        _motifMeta,
+        motif.isAcceptableOrUnknown(data['motif']!, _motifMeta),
+      );
+    }
     if (data.containsKey('date')) {
       context.handle(
         _dateMeta,
@@ -561,6 +577,10 @@ class $MouvementsTable extends Mouvements
         DriftSqlType.int,
         data['${effectivePrefix}quantite'],
       )!,
+      motif: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motif'],
+      )!,
       date: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}date'],
@@ -578,11 +598,13 @@ class Mouvement extends DataClass implements Insertable<Mouvement> {
   final String id;
   final String produitId;
   final int quantite;
+  final String motif;
   final DateTime date;
   const Mouvement({
     required this.id,
     required this.produitId,
     required this.quantite,
+    required this.motif,
     required this.date,
   });
   @override
@@ -591,6 +613,7 @@ class Mouvement extends DataClass implements Insertable<Mouvement> {
     map['id'] = Variable<String>(id);
     map['produit_id'] = Variable<String>(produitId);
     map['quantite'] = Variable<int>(quantite);
+    map['motif'] = Variable<String>(motif);
     map['date'] = Variable<DateTime>(date);
     return map;
   }
@@ -600,6 +623,7 @@ class Mouvement extends DataClass implements Insertable<Mouvement> {
       id: Value(id),
       produitId: Value(produitId),
       quantite: Value(quantite),
+      motif: Value(motif),
       date: Value(date),
     );
   }
@@ -613,6 +637,7 @@ class Mouvement extends DataClass implements Insertable<Mouvement> {
       id: serializer.fromJson<String>(json['id']),
       produitId: serializer.fromJson<String>(json['produitId']),
       quantite: serializer.fromJson<int>(json['quantite']),
+      motif: serializer.fromJson<String>(json['motif']),
       date: serializer.fromJson<DateTime>(json['date']),
     );
   }
@@ -623,6 +648,7 @@ class Mouvement extends DataClass implements Insertable<Mouvement> {
       'id': serializer.toJson<String>(id),
       'produitId': serializer.toJson<String>(produitId),
       'quantite': serializer.toJson<int>(quantite),
+      'motif': serializer.toJson<String>(motif),
       'date': serializer.toJson<DateTime>(date),
     };
   }
@@ -631,11 +657,13 @@ class Mouvement extends DataClass implements Insertable<Mouvement> {
     String? id,
     String? produitId,
     int? quantite,
+    String? motif,
     DateTime? date,
   }) => Mouvement(
     id: id ?? this.id,
     produitId: produitId ?? this.produitId,
     quantite: quantite ?? this.quantite,
+    motif: motif ?? this.motif,
     date: date ?? this.date,
   );
   Mouvement copyWithCompanion(MouvementsCompanion data) {
@@ -643,6 +671,7 @@ class Mouvement extends DataClass implements Insertable<Mouvement> {
       id: data.id.present ? data.id.value : this.id,
       produitId: data.produitId.present ? data.produitId.value : this.produitId,
       quantite: data.quantite.present ? data.quantite.value : this.quantite,
+      motif: data.motif.present ? data.motif.value : this.motif,
       date: data.date.present ? data.date.value : this.date,
     );
   }
@@ -653,13 +682,14 @@ class Mouvement extends DataClass implements Insertable<Mouvement> {
           ..write('id: $id, ')
           ..write('produitId: $produitId, ')
           ..write('quantite: $quantite, ')
+          ..write('motif: $motif, ')
           ..write('date: $date')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, produitId, quantite, date);
+  int get hashCode => Object.hash(id, produitId, quantite, motif, date);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -667,6 +697,7 @@ class Mouvement extends DataClass implements Insertable<Mouvement> {
           other.id == this.id &&
           other.produitId == this.produitId &&
           other.quantite == this.quantite &&
+          other.motif == this.motif &&
           other.date == this.date);
 }
 
@@ -674,12 +705,14 @@ class MouvementsCompanion extends UpdateCompanion<Mouvement> {
   final Value<String> id;
   final Value<String> produitId;
   final Value<int> quantite;
+  final Value<String> motif;
   final Value<DateTime> date;
   final Value<int> rowid;
   const MouvementsCompanion({
     this.id = const Value.absent(),
     this.produitId = const Value.absent(),
     this.quantite = const Value.absent(),
+    this.motif = const Value.absent(),
     this.date = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -687,6 +720,7 @@ class MouvementsCompanion extends UpdateCompanion<Mouvement> {
     required String id,
     required String produitId,
     required int quantite,
+    this.motif = const Value.absent(),
     this.date = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -696,6 +730,7 @@ class MouvementsCompanion extends UpdateCompanion<Mouvement> {
     Expression<String>? id,
     Expression<String>? produitId,
     Expression<int>? quantite,
+    Expression<String>? motif,
     Expression<DateTime>? date,
     Expression<int>? rowid,
   }) {
@@ -703,6 +738,7 @@ class MouvementsCompanion extends UpdateCompanion<Mouvement> {
       if (id != null) 'id': id,
       if (produitId != null) 'produit_id': produitId,
       if (quantite != null) 'quantite': quantite,
+      if (motif != null) 'motif': motif,
       if (date != null) 'date': date,
       if (rowid != null) 'rowid': rowid,
     });
@@ -712,6 +748,7 @@ class MouvementsCompanion extends UpdateCompanion<Mouvement> {
     Value<String>? id,
     Value<String>? produitId,
     Value<int>? quantite,
+    Value<String>? motif,
     Value<DateTime>? date,
     Value<int>? rowid,
   }) {
@@ -719,6 +756,7 @@ class MouvementsCompanion extends UpdateCompanion<Mouvement> {
       id: id ?? this.id,
       produitId: produitId ?? this.produitId,
       quantite: quantite ?? this.quantite,
+      motif: motif ?? this.motif,
       date: date ?? this.date,
       rowid: rowid ?? this.rowid,
     );
@@ -736,6 +774,9 @@ class MouvementsCompanion extends UpdateCompanion<Mouvement> {
     if (quantite.present) {
       map['quantite'] = Variable<int>(quantite.value);
     }
+    if (motif.present) {
+      map['motif'] = Variable<String>(motif.value);
+    }
     if (date.present) {
       map['date'] = Variable<DateTime>(date.value);
     }
@@ -751,6 +792,7 @@ class MouvementsCompanion extends UpdateCompanion<Mouvement> {
           ..write('id: $id, ')
           ..write('produitId: $produitId, ')
           ..write('quantite: $quantite, ')
+          ..write('motif: $motif, ')
           ..write('date: $date, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -2794,6 +2836,7 @@ typedef $$MouvementsTableCreateCompanionBuilder = MouvementsCompanion Function({
   required String id,
   required String produitId,
   required int quantite,
+  Value<String> motif,
   Value<DateTime> date,
   Value<int> rowid,
 });
@@ -2801,6 +2844,7 @@ typedef $$MouvementsTableUpdateCompanionBuilder = MouvementsCompanion Function({
   Value<String> id,
   Value<String> produitId,
   Value<int> quantite,
+  Value<String> motif,
   Value<DateTime> date,
   Value<int> rowid,
 });
@@ -2843,6 +2887,11 @@ class $$MouvementsTableFilterComposer
 
   ColumnFilters<int> get quantite => $composableBuilder(
     column: $table.quantite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motif => $composableBuilder(
+    column: $table.motif,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2894,6 +2943,11 @@ class $$MouvementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get motif => $composableBuilder(
+    column: $table.motif,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get date => $composableBuilder(
     column: $table.date,
     builder: (column) => ColumnOrderings(column),
@@ -2937,6 +2991,9 @@ class $$MouvementsTableAnnotationComposer
 
   GeneratedColumn<int> get quantite =>
       $composableBuilder(column: $table.quantite, builder: (column) => column);
+
+  GeneratedColumn<String> get motif =>
+      $composableBuilder(column: $table.motif, builder: (column) => column);
 
   GeneratedColumn<DateTime> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
@@ -2996,12 +3053,14 @@ class $$MouvementsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> produitId = const Value.absent(),
                 Value<int> quantite = const Value.absent(),
+                Value<String> motif = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MouvementsCompanion(
                 id: id,
                 produitId: produitId,
                 quantite: quantite,
+                motif: motif,
                 date: date,
                 rowid: rowid,
               ),
@@ -3010,12 +3069,14 @@ class $$MouvementsTableTableManager
                 required String id,
                 required String produitId,
                 required int quantite,
+                Value<String> motif = const Value.absent(),
                 Value<DateTime> date = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MouvementsCompanion.insert(
                 id: id,
                 produitId: produitId,
                 quantite: quantite,
+                motif: motif,
                 date: date,
                 rowid: rowid,
               ),

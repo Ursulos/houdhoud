@@ -23,6 +23,7 @@ class Mouvements extends Table {
   TextColumn get id => text()();
   TextColumn get produitId => text().references(Produits, #id)();
   IntColumn get quantite => integer()();
+  TextColumn get motif => text().withDefault(const Constant(''))();
   DateTimeColumn get date => dateTime().withDefault(currentDateAndTime)();
 
   @override
@@ -93,7 +94,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'houdhoud'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -105,6 +106,7 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) await m.addColumn(produits, produits.maj);
           if (from < 5) await m.createTable(depenses);
           if (from < 6) await m.addColumn(produits, produits.codeBarres);
+          if (from < 7) await m.addColumn(mouvements, mouvements.motif);
           if (from < 3) {
             await m.createTable(clients);
             await m.createTable(dettes);
@@ -143,7 +145,7 @@ class AppDatabase extends _$AppDatabase {
               quantite: quantite,
               prixVente: p.prixVente,
               prixAchat: p.prixAchat));
-          await ajouterMouvement(p.id, -quantite);
+          await ajouterMouvement(p.id, -quantite, motif: 'Vente');
         }
       });
 
@@ -180,7 +182,7 @@ class AppDatabase extends _$AppDatabase {
               quantite: -l.quantite,
               prixVente: l.prixVente,
               prixAchat: l.prixAchat));
-          await ajouterMouvement(l.produitId, l.quantite);
+          await ajouterMouvement(l.produitId, l.quantite, motif: 'Annulation');
         }
         if (v.paiement.startsWith('Crédit:')) {
           await ajouterDette(v.paiement.substring(7), -v.total);
@@ -240,12 +242,16 @@ class AppDatabase extends _$AppDatabase {
         final id = const Uuid().v4();
         await into(produits).insert(ProduitsCompanion.insert(
             id: id, nom: nom, prixAchat: achat, prixVente: vente));
-        await ajouterMouvement(id, quantite);
+        await ajouterMouvement(id, quantite, motif: 'Stock initial');
       });
 
-  Future<void> ajouterMouvement(String produitId, int quantite) =>
+  Future<void> ajouterMouvement(String produitId, int quantite,
+          {String motif = ''}) =>
       into(mouvements).insert(MouvementsCompanion.insert(
-          id: const Uuid().v4(), produitId: produitId, quantite: quantite));
+          id: const Uuid().v4(),
+          produitId: produitId,
+          quantite: quantite,
+          motif: Value(motif)));
 }
 
 final databaseProvider = Provider<AppDatabase>((ref) {
